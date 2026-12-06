@@ -1,0 +1,13 @@
+# Catkin build output
+build/
+devel/
+
+# ROS recordings and logs
+*.bag
+*.bag.active
+*.log
+
+# Local-only configuration and credentials
+.env
+.env.*
+!.env.example
