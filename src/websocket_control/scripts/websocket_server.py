@@ -3,23 +3,18 @@ import asyncio
 import json
 import math
 import time
+import uuid
 
 import rospy
 import websockets
 from nav_msgs.msg import Odometry
-from robot_control.msg import ManualInput
+from robot_control.srv import Control
 
 
 class TeleopServer:
     def __init__(self):
-        self.input = rospy.Publisher("teleop/input", ManualInput, queue_size=1)
         self.odom = None
         self.subscription = rospy.Subscriber("state_estimation", Odometry, self.on_odom, queue_size=1)
-        self.owner = None
-        self.deadline = 0.0
-        self.timeout = float(rospy.get_param("~timeout", 0.5))
-        if not math.isfinite(self.timeout) or self.timeout <= 0:
-            raise ValueError("timeout 必须大于零")
 
     def on_odom(self, msg):
         pose = msg.pose.pose
@@ -31,63 +26,43 @@ class TeleopServer:
             "linear_mps": msg.twist.twist.linear.x, "angular_radps": msg.twist.twist.angular.z,
         })
 
-    def release(self):
-        self.input.publish(ManualInput(0.0, 0.0))
-        self.owner = None
-
-    def expire(self):
-        if self.owner is not None and time.monotonic() >= self.deadline:
-            self.release()
-
-    def command(self, client, message):
-        self.expire()
-        op = message.get("op") if isinstance(message, dict) else None
-        if op == "status":
-            return
-        if op == "acquire":
-            if self.owner is not None and self.owner is not client:
-                raise ValueError("busy")
-            if not self.input.get_num_connections():
-                raise ValueError("controller_offline")
-            if self.owner is None:
-                self.input.publish(ManualInput(0.0, 0.0))
-            self.owner = client
-        elif self.owner is not client:
-            raise ValueError("acquire_required")
-        elif op == "drive":
-            axes = [message.get(key) for key in ("forward", "turn")]
-            if not all(type(v) in (int, float) and -1 <= v <= 1 for v in axes):
-                raise ValueError("invalid_axes")
-            if not self.input.get_num_connections():
-                self.release()
-                raise ValueError("controller_offline")
-            self.input.publish(ManualInput(*axes))
-        elif op == "stop":
-            self.input.publish(ManualInput(0.0, 0.0))
-        elif op == "release":
-            self.release()
-            return
-        else:
-            raise ValueError("unknown_op")
-        self.deadline = time.monotonic() + self.timeout
+    async def rpc(self, session, op, forward=0.0, turn=0.0):
+        def call():
+            proxy = rospy.ServiceProxy("robot_control/command", Control)
+            return proxy(session, op, forward, turn)
+        result = await asyncio.get_running_loop().run_in_executor(None, call)
+        reply = {"ok": result.ok, "mode": result.mode, "owner": result.owner}
+        if result.error:
+            reply["error"] = result.error
+        return reply
 
     async def handle(self, client, path):
+        session = uuid.uuid4().hex
         try:
             async for frame in client:
                 try:
-                    self.command(client, json.loads(frame))
-                    reply = {"ok": True}
+                    message = json.loads(frame)
+                    if not isinstance(message, dict) or not isinstance(message.get("op"), str):
+                        raise ValueError("invalid_request")
+                    axes = [message.get(key) for key in ("forward", "turn")] if message["op"] == "drive" else [0, 0]
+                    if not all(type(v) in (int, float) and -1 <= v <= 1 for v in axes):
+                        raise ValueError("invalid_axes")
+                    reply = await self.rpc(session, message["op"], *axes)
                 except (ValueError, RecursionError) as error:
-                    reply = {"ok": False, "error": str(error)}
+                    reply = await self.rpc(session, "status")
+                    reply.update(ok=False, error=str(error))
                 odom = self.odom
-                reply["owner"] = self.owner is client
                 reply["odom"] = dict(odom[1], age_s=time.monotonic()-odom[0]) if odom else None
                 await client.send(json.dumps(reply))
         except websockets.exceptions.ConnectionClosed:
             pass
+        except (rospy.ServiceException, rospy.ROSException):
+            await client.close(code=1011, reason="controller_offline")
         finally:
-            if self.owner is client:
-                self.release()
+            try:
+                await self.rpc(session, "release")
+            except (rospy.ServiceException, rospy.ROSException):
+                pass
 
     async def run(self):
         host = rospy.get_param("~host", "127.0.0.1")
@@ -95,8 +70,7 @@ class TeleopServer:
         async with websockets.serve(self.handle, host, port, origins=[None], max_size=2048):
             rospy.loginfo("WebSocket 已监听 ws://%s:%s", host, port)
             while not rospy.is_shutdown():
-                self.expire()
-                await asyncio.sleep(min(0.05, self.timeout/2))
+                await asyncio.sleep(0.1)
 
 
 if __name__ == "__main__":

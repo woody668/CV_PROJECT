@@ -1,59 +1,166 @@
 #!/usr/bin/env python3
+"""Arbitrate the local planner's joystick and TARE waypoint inputs."""
 import math
 import threading
 import time
 
 import rospy
+from geometry_msgs.msg import PointStamped
+from nav_msgs.msg import Odometry
 from sensor_msgs.msg import Joy
-from robot_control.msg import ManualInput
+from robot_control.srv import Control, ControlResponse
 
 
-class ManualControl:
+class RobotControl:
     def __init__(self):
         self.timeout = float(rospy.get_param("~timeout", 0.5))
         if not math.isfinite(self.timeout) or self.timeout <= 0:
-            raise ValueError("timeout 必须大于零")
-        self.output = rospy.Publisher("joy", Joy, queue_size=1)
-        self.lock = threading.Lock()
-        self.deadline = None
-        self.input = rospy.Subscriber("teleop/input", ManualInput, self.receive, queue_size=1)
+            raise ValueError("timeout 必须为正数")
+        self.managed = rospy.get_param("~managed", False)
+        self.cv = threading.Condition()
+        self.mode = "standby"
+        self.owner = ""
+        self.lease_end = 0.0
+        self.stationary_since = None
+        self.last_odom = self.last_goal = 0.0
+        self.odom_stamp = rospy.Time()
+        self.pending_resume = None
+        self.joy = rospy.Publisher("joy", Joy, queue_size=1)
+        self.goal = rospy.Publisher("selected_waypoint", PointStamped, queue_size=1)
+        rospy.Subscriber("state_estimation", Odometry, self.odometry, queue_size=1)
+        if self.managed:
+            rospy.Subscriber("tare_waypoint", PointStamped, self.waypoint, queue_size=1)
+        rospy.Service("robot_control/command", Control, self.command)
         rospy.on_shutdown(self.shutdown)
 
-    def publish(self, forward, turn):
+    def output(self, forward=0.0, turn=0.0):
         msg = Joy()
         msg.header.stamp = rospy.Time.now()
-        # ADEV axes 2/5 select manual mode and enable obstacle checking.
-        msg.axes = [0.0, 0.0, 1.0, turn, forward, 1.0, 0.0, 0.0]
+        # ADEV axis 2 selects autonomy; axis 4 sets its speed fraction.
+        msg.axes = [0.0, 0.0, -1.0 if self.mode == "auto" else 1.0,
+                    turn, forward, 1.0, 0.0, 0.0]
         msg.buttons = [0] * 12
-        self.output.publish(msg)
+        self.joy.publish(msg)
 
-    def receive(self, msg):
-        with self.lock:
-            if rospy.is_shutdown():
-                return
-            if not all(-1 <= value <= 1 for value in (msg.forward, msg.turn)):
-                self.stop()
-                return
-            self.publish(msg.forward, msg.turn)
-            self.deadline = time.monotonic() + self.timeout if msg.forward or msg.turn else None
+    def standby(self):
+        self.mode = "standby"
+        self.owner = ""
+        self.pending_resume = None
+        self.stationary_since = None
+        self.output()
+        self.cv.notify_all()
 
-    def stop(self):
-        self.publish(0.0, 0.0)
-        self.deadline = None
+    def odometry(self, msg):
+        with self.cv:
+            if msg.header.stamp <= self.odom_stamp:
+                return
+            self.odom_stamp = msg.header.stamp
+            now = time.monotonic()
+            twist = msg.twist.twist
+            still = math.hypot(twist.linear.x, twist.linear.y) <= 0.02 and abs(twist.angular.z) <= 0.02
+            if not still or now - self.last_odom > 0.4:
+                self.stationary_since = None
+            if still and self.stationary_since is None:
+                self.stationary_since = now
+            self.last_odom = now
+            if self.owner and self.mode == "standby" and still and now - self.stationary_since >= 0.15:
+                self.mode = "manual"
+                self.lease_end = now + self.timeout
+                self.cv.notify_all()
+
+    def waypoint(self, msg):
+        with self.cv:
+            if self.pending_resume is not None:
+                # Only a target generated after the operator's request can resume the car.
+                if msg.header.stamp <= self.pending_resume:
+                    return
+                self.mode = "auto"
+                self.pending_resume = None
+                self.cv.notify_all()
+            if self.mode == "auto":
+                self.last_goal = time.monotonic()
+                self.goal.publish(msg)
+                self.output(forward=1.0)
+
+    def expire(self):
+        now = time.monotonic()
+        if self.mode == "manual" and (now >= self.lease_end or now - self.last_odom > 0.5):
+            self.standby()
+        elif self.mode == "auto" and (now - self.last_goal > 5 or now - self.last_odom > 0.5):
+            self.standby()
+
+    def operate(self, req):
+        if req.op == "status":
+            return ""
+        if not req.session:
+            return "session_required"
+        if self.owner and req.session != self.owner:
+            return "busy"
+        if req.op == "acquire":
+            if self.mode != "manual":
+                self.standby()
+                self.owner = req.session
+                self.cv.wait_for(lambda: self.mode == "manual" or self.owner != req.session, timeout=4)
+                if self.mode != "manual" or self.owner != req.session:
+                    if self.owner == req.session:
+                        self.standby()
+                    return "takeover_failed"
+            self.lease_end = time.monotonic() + self.timeout
+        elif req.op == "resume":
+            if not self.managed or not self.goal.get_num_connections():
+                return "managed_planner_required"
+            if self.mode == "auto":
+                return ""
+            if time.monotonic() - self.last_odom > 0.5:
+                return "odometry_unavailable"
+            self.standby()
+            requested_at = rospy.Time.now()
+            self.pending_resume = requested_at
+            self.cv.wait_for(lambda: self.pending_resume is not requested_at, timeout=5)
+            if self.pending_resume is requested_at:
+                self.standby()
+                return "no_fresh_tare_waypoint"
+            if self.mode != "auto":
+                return "resume_cancelled"
+        elif req.op == "standby":
+            self.standby()
+        elif req.session != self.owner:
+            return "acquire_required"
+        elif req.op == "release":
+            self.standby()
+        elif req.op in ("drive", "stop"):
+            if self.mode != "manual":
+                return "braking"
+            if req.op == "drive" and not all(-1 <= v <= 1 for v in (req.forward, req.turn)):
+                return "invalid_axes"
+            if req.op == "drive":
+                self.output(req.forward, req.turn)
+            else:
+                self.output()
+            self.lease_end = time.monotonic() + self.timeout
+        else:
+            return "unknown_op"
+        return ""
+
+    def command(self, req):
+        with self.cv:
+            self.expire()
+            error = self.operate(req)
+            return ControlResponse(not error, error, self.mode, bool(self.owner and self.owner == req.session))
 
     def shutdown(self):
-        with self.lock:
-            if self.deadline is not None:
-                self.stop()
+        with self.cv:
+            self.standby()
 
     def run(self):
         while not rospy.is_shutdown():
-            with self.lock:
-                if self.deadline is not None and time.monotonic() >= self.deadline:
-                    self.stop()
-            time.sleep(min(0.05, self.timeout / 2))
+            with self.cv:
+                self.expire()
+                if self.mode == "standby":
+                    self.output()
+            time.sleep(0.05)
 
 
 if __name__ == "__main__":
     rospy.init_node("manual_control")
-    ManualControl().run()
+    RobotControl().run()
