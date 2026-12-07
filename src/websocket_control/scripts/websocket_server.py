@@ -26,10 +26,10 @@ class TeleopServer:
             "linear_mps": msg.twist.twist.linear.x, "angular_radps": msg.twist.twist.angular.z,
         })
 
-    async def rpc(self, session, op, forward=0.0, turn=0.0):
+    async def rpc(self, session, op, forward=0.0, turn=0.0, goal_x=0.0, goal_y=0.0):
         def call():
             proxy = rospy.ServiceProxy("robot_control/command", Control)
-            return proxy(session, op, forward, turn)
+            return proxy(session, op, forward, turn, goal_x, goal_y)
         result = await asyncio.get_running_loop().run_in_executor(None, call)
         reply = {"ok": result.ok, "mode": result.mode, "owner": result.owner}
         if result.error:
@@ -44,15 +44,36 @@ class TeleopServer:
                     message = json.loads(frame)
                     if not isinstance(message, dict) or not isinstance(message.get("op"), str):
                         raise ValueError("invalid_request")
-                    axes = [message.get(key) for key in ("forward", "turn")] if message["op"] == "drive" else [0, 0]
-                    if not all(type(v) in (int, float) and -1 <= v <= 1 for v in axes):
+                    axes = (
+                        [message.get(key) for key in ("forward", "turn")]
+                        if message["op"] == "drive"
+                        else [0, 0]
+                    )
+                    coordinates = (message.get("x", 0.0), message.get("y", 0.0))
+                    valid_axes = all(
+                        type(value) in (int, float) and -1 <= value <= 1
+                        for value in axes
+                    )
+                    valid_coordinates = all(
+                        type(value) in (int, float) and math.isfinite(value)
+                        for value in coordinates
+                    )
+                    if not valid_axes or not valid_coordinates:
                         raise ValueError("invalid_axes")
-                    reply = await self.rpc(session, message["op"], *axes)
+                    reply = await self.rpc(
+                        session,
+                        message["op"],
+                        *axes,
+                        message.get("x", 0.0),
+                        message.get("y", 0.0),
+                    )
                 except (ValueError, RecursionError) as error:
                     reply = await self.rpc(session, "status")
                     reply.update(ok=False, error=str(error))
                 odom = self.odom
-                reply["odom"] = dict(odom[1], age_s=time.monotonic()-odom[0]) if odom else None
+                reply["odom"] = (
+                    dict(odom[1], age_s=time.monotonic() - odom[0]) if odom else None
+                )
                 await client.send(json.dumps(reply))
         except websockets.exceptions.ConnectionClosed:
             pass

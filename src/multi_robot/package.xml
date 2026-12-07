@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>multi_robot</name><version>0.1.0</version>
+  <description>Garage 双车独立仿真与接口适配。</description>
+  <maintainer email="team@example.com">CV Project Team</maintainer><license>MIT</license>
+  <buildtool_depend>catkin</buildtool_depend>
+  <depend>roscpp</depend>
+  <depend>gazebo_msgs</depend>
+  <depend>geometry_msgs</depend>
+  <depend>nav_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>tf2_ros</depend>
+  <exec_depend>gazebo_ros</exec_depend>
+  <exec_depend>local_planner</exec_depend>
+  <exec_depend>vehicle_simulator</exec_depend>
+  <exec_depend>velodyne_description</exec_depend>
+  <exec_depend>velodyne_gazebo_plugins</exec_depend>
+  <exec_depend>terrain_analysis</exec_depend>
+  <exec_depend>terrain_analysis_ext</exec_depend>
+  <exec_depend>sensor_scan_generation</exec_depend>
+  <exec_depend>websocket_control</exec_depend>
+  <exec_depend>robot_control</exec_depend>
+  <exec_depend>rviz</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>rospy</exec_depend>
+  <exec_depend>rosnode</exec_depend>
+</package>

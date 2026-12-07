@@ -102,6 +102,12 @@ async def run(args):
         if args.action in ("status", "standby", "resume"):
             print(json.dumps(await request(socket, args.action), ensure_ascii=False))
             return
+        if args.action == "navigate":
+            print(json.dumps(
+                await request(socket, "navigate", x=args.x, y=args.y),
+                ensure_ascii=False,
+            ))
+            return
         forward, turn = {
             "forward": (1, 0), "back": (-1, 0), "left": (0, 1), "right": (0, -1)
         }[args.action]
@@ -119,13 +125,33 @@ async def run(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="通过 WebSocket 查看状态或进行限时遥控")
-    parser.add_argument("action", choices=["status", "takeover", "standby", "resume", "forward", "back", "left", "right"])
+    parser.add_argument(
+        "action",
+        choices=[
+            "status",
+            "takeover",
+            "standby",
+            "resume",
+            "navigate",
+            "forward",
+            "back",
+            "left",
+            "right",
+        ],
+    )
     parser.add_argument("--url", default="ws://127.0.0.1:8765")
     parser.add_argument("--seconds", type=float, default=1.0)
+    parser.add_argument("--x", type=float)
+    parser.add_argument("--y", type=float)
     parser.add_argument("--level", type=float, default=0.35)
     args = parser.parse_args()
     if not math.isfinite(args.seconds) or args.seconds <= 0 or not 0 < args.level <= 1:
         parser.error("持续时间必须为正且有限，摇杆幅度范围为 (0, 1]")
+    if args.action == "navigate" and (
+        args.x is None or args.y is None
+        or not math.isfinite(args.x) or not math.isfinite(args.y)
+    ):
+        parser.error("navigate 操作需要有限的 --x 和 --y 坐标")
     try:
         asyncio.run(run(args))
     except (RuntimeError, OSError, asyncio.TimeoutError, websockets.exceptions.ConnectionClosed) as error:

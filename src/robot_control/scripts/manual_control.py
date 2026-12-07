@@ -37,7 +37,7 @@ class RobotControl:
         msg = Joy()
         msg.header.stamp = rospy.Time.now()
         # ADEV axis 2 selects autonomy; axis 4 sets its speed fraction.
-        msg.axes = [0.0, 0.0, -1.0 if self.mode == "auto" else 1.0,
+        msg.axes = [0.0, 0.0, -1.0 if self.mode in ("auto", "navigate") else 1.0,
                     turn, forward, 1.0, 0.0, 0.0]
         msg.buttons = [0] * 12
         self.joy.publish(msg)
@@ -77,7 +77,7 @@ class RobotControl:
                 self.mode = "auto"
                 self.pending_resume = None
                 self.cv.notify_all()
-            if self.mode == "auto":
+            if self.mode in ("auto", "navigate"):
                 self.last_goal = time.monotonic()
                 self.goal.publish(msg)
                 self.output(forward=1.0)
@@ -87,6 +87,8 @@ class RobotControl:
         if self.mode == "manual" and (now >= self.lease_end or now - self.last_odom > 0.5):
             self.standby()
         elif self.mode == "auto" and (now - self.last_goal > 5 or now - self.last_odom > 0.5):
+            self.standby()
+        elif self.mode == "navigate" and now - self.last_odom > 0.5:
             self.standby()
 
     def operate(self, req):
@@ -106,6 +108,21 @@ class RobotControl:
                         self.standby()
                     return "takeover_failed"
             self.lease_end = time.monotonic() + self.timeout
+        elif req.op == "navigate":
+            if not all(math.isfinite(v) for v in (req.goal_x, req.goal_y)):
+                return "invalid_goal"
+            if time.monotonic() - self.last_odom > 0.5:
+                return "odometry_unavailable"
+            if self.mode not in ("standby", "navigate"):
+                return "stop_before_navigation"
+            point = PointStamped()
+            point.header.stamp = rospy.Time.now()
+            point.header.frame_id = "map"
+            point.point.x, point.point.y = req.goal_x, req.goal_y
+            self.goal.publish(point)
+            self.mode = "navigate"
+            self.output(forward=1.0)
+            self.last_goal = time.monotonic()
         elif req.op == "resume":
             if not self.managed or not self.goal.get_num_connections():
                 return "managed_planner_required"

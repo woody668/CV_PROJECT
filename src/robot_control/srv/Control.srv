@@ -2,6 +2,8 @@ string session
 string op
 float32 forward
 float32 turn
+float64 goal_x
+float64 goal_y
 ---
 bool ok
 string error

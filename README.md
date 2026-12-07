@@ -12,6 +12,8 @@
 - 源码导读：docs/源码导读.md
 - 实机部署接口：docs/实机部署接口分析.md
 - 协作约定：docs/协作约定.md
+- 多机器人协同探索设计：docs/多机器人协同探索设计.md
+- M1 双车隔离操作：docs/M1双车隔离操作.md
 
 ## 项目布局
 
@@ -24,9 +26,12 @@ robot-exploration/
 └── CV_PROJECT/
     └── src/
         ├── exploration_evaluation/
+        ├── multi_robot/
         ├── robot_control/
         └── websocket_control/
 ~~~
+
+M1 双车隔离启动、分车控制与验收步骤见[双车操作说明](docs/M1双车隔离操作.md)。
 
 仿真管理脚本默认从用户主目录下的 projects/robot-exploration 读取两个参考仓库；如使用不同布局，需要相应调整脚本路径。
 
