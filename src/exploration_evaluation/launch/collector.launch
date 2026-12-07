@@ -1,0 +1,38 @@
+<launch>
+  <arg name="run_id" default=""/>
+  <arg name="scenario" default="unspecified"/>
+  <arg name="method" default="tare"/>
+  <arg name="random_seed" default=""/>
+  <arg name="adev_commit" default=""/>
+  <arg name="tare_commit" default=""/>
+  <arg name="sample_rate_hz" default="1.0"/>
+  <arg name="wall_time_budget_sec" default="600.0"/>
+  <arg name="target_volume_m3" default=""/>
+  <arg name="explored_volume_topic" default="/explored_volume"/>
+  <arg name="travel_distance_topic" default="/traveling_distance"/>
+  <arg name="planner_runtime_topic" default="/runtime"/>
+  <arg name="elapsed_sim_time_topic" default="/time_duration"/>
+  <arg name="exploration_finished_topic" default="/sensor_coverage_planner/exploration_finish"/>
+  <arg name="output_dir" default="$(env HOME)/.ros/exploration_evaluation"/>
+
+  <node pkg="exploration_evaluation"
+        type="collect_metrics.py"
+        name="exploration_metrics_collector"
+        output="screen">
+    <param name="run_id" value="$(arg run_id)"/>
+    <param name="scenario" value="$(arg scenario)"/>
+    <param name="method" value="$(arg method)"/>
+    <param name="random_seed" value="$(arg random_seed)"/>
+    <param name="adev_commit" value="$(arg adev_commit)"/>
+    <param name="tare_commit" value="$(arg tare_commit)"/>
+    <param name="sample_rate_hz" value="$(arg sample_rate_hz)"/>
+    <param name="wall_time_budget_sec" value="$(arg wall_time_budget_sec)"/>
+    <param name="target_volume_m3" value="$(arg target_volume_m3)"/>
+    <param name="explored_volume_topic" value="$(arg explored_volume_topic)"/>
+    <param name="travel_distance_topic" value="$(arg travel_distance_topic)"/>
+    <param name="planner_runtime_topic" value="$(arg planner_runtime_topic)"/>
+    <param name="elapsed_sim_time_topic" value="$(arg elapsed_sim_time_topic)"/>
+    <param name="exploration_finished_topic" value="$(arg exploration_finished_topic)"/>
+    <param name="output_dir" value="$(arg output_dir)"/>
+  </node>
+</launch>

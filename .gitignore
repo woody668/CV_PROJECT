@@ -1,6 +1,11 @@
 # Catkin build output
 build/
 devel/
+install/
+
+# Python bytecode
+__pycache__/
+*.py[cod]
 
 # ROS recordings and logs
 *.bag

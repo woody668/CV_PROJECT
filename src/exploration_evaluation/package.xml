@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>exploration_evaluation</name>
+  <version>0.1.0</version>
+  <description>记录并汇总 TARE 自主探索运行指标。</description>
+  <maintainer email="team@example.com">CV Project Team</maintainer>
+  <license>MIT</license>
+  <buildtool_depend>catkin</buildtool_depend>
+  <depend>rospy</depend>
+  <depend>std_msgs</depend>
+  <export/>
+</package>
