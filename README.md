@@ -6,6 +6,7 @@
 
 - 环境搭建：docs/环境搭建.md
 - 仿真操作：docs/仿真操作教程.md
+- [WebSocket 遥控](docs/WebSocket遥控.md)：取得控制权、发送运动指令、查看里程计和停车。
 - 自主探索评价：docs/评价方案.md（包含 Garage 基线批量运行命令）
 - 系统架构：docs/系统架构.md
 - 源码导读：docs/源码导读.md
@@ -21,7 +22,10 @@ robot-exploration/
 ├── autonomous_exploration_development_environment/
 ├── tare_planner/
 └── CV_PROJECT/
-    └── src/exploration_evaluation/
+    └── src/
+        ├── exploration_evaluation/
+        ├── robot_control/
+        └── websocket_control/
 ~~~
 
 仿真管理脚本默认从用户主目录下的 projects/robot-exploration 读取两个参考仓库；如使用不同布局，需要相应调整脚本路径。
@@ -52,4 +56,4 @@ scripts/sim.sh status
 scripts/sim.sh stop
 ~~~
 
-自主探索评价节点的启动与结果格式见 docs/评价方案.md。当前只实现评价记录与描述统计，不包含 WebSocket、多机器人或实机驱动功能。
+自主探索评价节点的启动与结果格式见 docs/评价方案.md。Garage 手动控制模式支持通过 WebSocket 遥控单台机器人。
