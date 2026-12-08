@@ -6,7 +6,8 @@ import time
 
 import rospy
 from geometry_msgs.msg import PointStamped
-from nav_msgs.msg import Odometry
+from nav_msgs.msg import Odometry, Path
+from std_msgs.msg import String
 from sensor_msgs.msg import Joy
 from robot_control.srv import Control, ControlResponse
 
@@ -18,7 +19,10 @@ class RobotControl:
             raise ValueError("timeout 必须为正数")
         self.managed = rospy.get_param("~managed", False)
         self.cv = threading.Condition()
-        self.mode = "standby"
+        self.team = rospy.get_param("~team_control", False)
+        self.mode = "auto" if self.team else "standby"
+        self.route_stamp = rospy.Time()
+        self.team_mode = None
         self.owner = ""
         self.lease_end = 0.0
         self.stationary_since = None
@@ -28,16 +32,19 @@ class RobotControl:
         self.joy = rospy.Publisher("joy", Joy, queue_size=1)
         self.goal = rospy.Publisher("selected_waypoint", PointStamped, queue_size=1)
         rospy.Subscriber("state_estimation", Odometry, self.odometry, queue_size=1)
-        if self.managed:
+        if self.team:
+            self.team_mode = rospy.Publisher("team/mode", String, queue_size=1, latch=True)
+            rospy.Subscriber("team/command", Path, self.team_route, queue_size=1)
+        elif self.managed:
             rospy.Subscriber("tare_waypoint", PointStamped, self.waypoint, queue_size=1)
         rospy.Service("robot_control/command", Control, self.command)
         rospy.on_shutdown(self.shutdown)
 
-    def output(self, forward=0.0, turn=0.0):
+    def output(self, forward=0.0, turn=0.0, hold=False):
         msg = Joy()
         msg.header.stamp = rospy.Time.now()
         # ADEV axis 2 selects autonomy; axis 4 sets its speed fraction.
-        msg.axes = [0.0, 0.0, -1.0 if self.mode in ("auto", "navigate") else 1.0,
+        msg.axes = [0.0, 0.0, -1.0 if self.mode in ("auto", "navigate") and not hold else 1.0,
                     turn, forward, 1.0, 0.0, 0.0]
         msg.buttons = [0] * 12
         self.joy.publish(msg)
@@ -82,10 +89,30 @@ class RobotControl:
                 self.goal.publish(msg)
                 self.output(forward=1.0)
 
+    def team_route(self, path):
+        # One stamped look-ahead point means drive, an empty path means hold.
+        with self.cv:
+            now = rospy.Time.now()
+            if self.mode != "auto" or path.header.frame_id != "map":
+                return
+            if path.header.stamp <= self.route_stamp or not 0 <= (now-path.header.stamp).to_sec() < 2.5:
+                return
+            self.route_stamp = path.header.stamp
+            self.last_goal = time.monotonic()
+            if not path.poses or self.last_goal - self.last_odom > 0.5:
+                self.output(hold=True)
+                return
+            target = PointStamped(header=path.header, point=path.poses[0].pose.position)
+            self.goal.publish(target)
+            self.output(forward=0.65)
+
     def expire(self):
         now = time.monotonic()
         if self.mode == "manual" and (now >= self.lease_end or now - self.last_odom > 0.5):
             self.standby()
+        elif self.team and self.mode == "auto":
+            if now - self.last_goal > 2.5 or now - self.last_odom > 0.5:
+                self.output(hold=True)
         elif self.mode == "auto" and (now - self.last_goal > 5 or now - self.last_odom > 0.5):
             self.standby()
         elif self.mode == "navigate" and now - self.last_odom > 0.5:
@@ -124,6 +151,13 @@ class RobotControl:
             self.output(forward=1.0)
             self.last_goal = time.monotonic()
         elif req.op == "resume":
+            if self.team:
+                if time.monotonic() - self.last_odom > 0.5:
+                    return "odometry_unavailable"
+                self.standby()
+                self.mode = "auto"
+                self.route_stamp = rospy.Time.now()
+                return ""
             if not self.managed or not self.goal.get_num_connections():
                 return "managed_planner_required"
             if self.mode == "auto":
@@ -170,8 +204,12 @@ class RobotControl:
             self.standby()
 
     def run(self):
+        last_mode_pub = 0.0
         while not rospy.is_shutdown():
             with self.cv:
+                if self.team and time.monotonic() - last_mode_pub > 0.2:
+                    self.team_mode.publish(self.mode)
+                    last_mode_pub = time.monotonic()
                 self.expire()
                 if self.mode == "standby":
                     self.output()

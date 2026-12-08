@@ -1,0 +1,15 @@
+<launch>
+  <arg name="policy" default="cooperative"/>
+  <arg name="gui" default="false"/>
+  <arg name="rviz" default="$(arg gui)"/>
+  <include file="$(find multi_robot)/launch/garage.launch">
+    <arg name="team_control" value="true"/>
+    <arg name="gui" value="$(arg gui)"/>
+    <arg name="rviz" value="false"/>
+  </include>
+  <node pkg="multi_robot" type="team_exploration.py" name="team_exploration" required="true" output="screen">
+    <rosparam command="load" file="$(find multi_robot)/config/garage_team.yaml"/>
+    <param name="policy" value="$(arg policy)"/>
+  </node>
+  <node if="$(arg rviz)" pkg="rviz" type="rviz" name="team_view" args="-d $(find multi_robot)/rviz/explore.rviz"/>
+</launch>

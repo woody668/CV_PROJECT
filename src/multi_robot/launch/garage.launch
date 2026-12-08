@@ -1,4 +1,5 @@
 <launch>
+  <arg name="team_control" default="false"/>
   <arg name="gui" default="false"/>
   <arg name="rviz" default="$(arg gui)"/>
   <include file="$(find gazebo_ros)/launch/empty_world.launch">
@@ -7,10 +8,12 @@
     <arg name="use_sim_time" value="true"/>
   </include>
   <include file="$(find multi_robot)/launch/robot.launch">
+    <arg name="team_control" value="$(arg team_control)"/>
     <arg name="id" value="robot_1"/><arg name="port" value="8771"/>
     <arg name="x" value="0"/><arg name="y" value="-1.5"/>
   </include>
   <include file="$(find multi_robot)/launch/robot.launch">
+    <arg name="team_control" value="$(arg team_control)"/>
     <arg name="id" value="robot_2"/><arg name="port" value="8772"/>
     <arg name="x" value="0"/><arg name="y" value="1.5"/>
   </include>

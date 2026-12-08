@@ -1,9 +1,10 @@
 <launch>
+  <arg name="team_control" default="false"/>
   <arg name="id"/><arg name="x"/><arg name="y"/><arg name="port"/>
   <group ns="$(arg id)">
     <param name="robot_description" command="$(find xacro)/xacro $(find vehicle_simulator)/urdf/robot.urdf.xacro"/>
-    <param name="camera_description" command="$(find multi_robot)/scripts/sensor_description.py $(find vehicle_simulator)/urdf/camera.urdf.xacro $(arg id) camera"/>
-    <param name="lidar_description" command="$(find multi_robot)/scripts/sensor_description.py $(find vehicle_simulator)/urdf/lidar.urdf.xacro $(arg id) lidar"/>
+    <param name="camera_description" command="rosrun multi_robot sensor_description.py $(find vehicle_simulator)/urdf/camera.urdf.xacro $(arg id) camera"/>
+    <param name="lidar_description" command="rosrun multi_robot sensor_description.py $(find vehicle_simulator)/urdf/lidar.urdf.xacro $(arg id) lidar"/>
     <node pkg="gazebo_ros" type="spawn_model" name="spawn_robot" args="-urdf -param robot_description -model $(arg id)_robot -robot_namespace /$(arg id) -x $(arg x) -y $(arg y) -z 0.75"/>
     <node pkg="gazebo_ros" type="spawn_model" name="spawn_camera" args="-urdf -param camera_description -model $(arg id)_camera -robot_namespace /$(arg id) -x $(arg x) -y $(arg y) -z 0.75"/>
     <node pkg="gazebo_ros" type="spawn_model" name="spawn_lidar" args="-urdf -param lidar_description -model $(arg id)_lidar -robot_namespace /$(arg id) -x $(arg x) -y $(arg y) -z 0.75"/>
@@ -57,6 +58,7 @@
       <remap from="tare_waypoint" to="navigation/setpoint"/>
       <remap from="selected_waypoint" to="goal"/>
       <include file="$(find websocket_control)/launch/teleop.launch">
+        <arg name="team_control" value="$(arg team_control)"/>
         <arg name="managed" value="true"/><arg name="port" value="$(arg port)"/>
         <arg name="joy_output" value="/$(arg id)/joy"/>
       </include>

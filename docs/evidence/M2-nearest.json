@@ -1,0 +1,529 @@
+{
+  "policy": "nearest",
+  "samples": 9,
+  "unique_all": true,
+  "snapshots": {
+    "start": {
+      "stamp": 2.1,
+      "policy": "nearest",
+      "map_version": 2,
+      "revision": 1,
+      "known_cells": 1829,
+      "frontiers": 8,
+      "events": [],
+      "robots": {
+        "robot_1": {
+          "mode": "auto",
+          "task": 4,
+          "reason": "assign",
+          "pose": [
+            0.0,
+            -1.5,
+            0.75
+          ],
+          "goal": [
+            4.05,
+            6.75
+          ],
+          "route_m": 12.0,
+          "visible_cells": 59
+        },
+        "robot_2": {
+          "mode": "auto",
+          "task": 6,
+          "reason": "assign",
+          "pose": [
+            0.0,
+            1.5,
+            0.75
+          ],
+          "goal": [
+            1.95,
+            8.85
+          ],
+          "route_m": 9.0,
+          "visible_cells": 110
+        }
+      },
+      "travel_m": [
+        0.0,
+        0.0
+      ],
+      "unique": true
+    },
+    "exploring": {
+      "stamp": 5.6,
+      "policy": "nearest",
+      "map_version": 12,
+      "revision": 5,
+      "known_cells": 2030,
+      "frontiers": 7,
+      "events": [],
+      "robots": {
+        "robot_1": {
+          "mode": "auto",
+          "task": 1,
+          "reason": "retain",
+          "pose": [
+            -0.10109616070985794,
+            -0.2920464873313904,
+            0.75
+          ],
+          "goal": [
+            7.949999999999999,
+            3.15
+          ],
+          "route_m": 11.4,
+          "visible_cells": 133
+        },
+        "robot_2": {
+          "mode": "auto",
+          "task": 9,
+          "reason": "retain",
+          "pose": [
+            -0.2058800905942917,
+            2.803008556365967,
+            0.75
+          ],
+          "goal": [
+            1.65,
+            10.65
+          ],
+          "route_m": 9.6,
+          "visible_cells": 133
+        }
+      },
+      "travel_m": [
+        1.3554998253756294,
+        1.4751122413173228
+      ],
+      "unique": true
+    }
+  },
+  "decisions": [
+    {
+      "stamp": 0.0,
+      "policy": "nearest",
+      "map_version": 0,
+      "revision": 0,
+      "known_cells": 0,
+      "frontiers": 0,
+      "events": [],
+      "robots": {
+        "robot_1": {
+          "mode": "offline",
+          "task": null,
+          "reason": "offline",
+          "pose": null,
+          "goal": null,
+          "route_m": 0.0,
+          "visible_cells": 0
+        },
+        "robot_2": {
+          "mode": "offline",
+          "task": null,
+          "reason": "offline",
+          "pose": null,
+          "goal": null,
+          "route_m": 0.0,
+          "visible_cells": 0
+        }
+      },
+      "travel_m": [
+        0.0,
+        0.0
+      ],
+      "unique": true
+    },
+    {
+      "stamp": 0.701,
+      "policy": "nearest",
+      "map_version": 0,
+      "revision": 0,
+      "known_cells": 0,
+      "frontiers": 0,
+      "events": [],
+      "robots": {
+        "robot_1": {
+          "mode": "offline",
+          "task": null,
+          "reason": "offline",
+          "pose": null,
+          "goal": null,
+          "route_m": 0.0,
+          "visible_cells": 0
+        },
+        "robot_2": {
+          "mode": "offline",
+          "task": null,
+          "reason": "offline",
+          "pose": null,
+          "goal": null,
+          "route_m": 0.0,
+          "visible_cells": 0
+        }
+      },
+      "travel_m": [
+        0.0,
+        0.0
+      ],
+      "unique": true
+    },
+    {
+      "stamp": 1.4,
+      "policy": "nearest",
+      "map_version": 0,
+      "revision": 0,
+      "known_cells": 0,
+      "frontiers": 0,
+      "events": [],
+      "robots": {
+        "robot_1": {
+          "mode": "offline",
+          "task": null,
+          "reason": "offline",
+          "pose": null,
+          "goal": null,
+          "route_m": 0.0,
+          "visible_cells": 0
+        },
+        "robot_2": {
+          "mode": "offline",
+          "task": null,
+          "reason": "offline",
+          "pose": null,
+          "goal": null,
+          "route_m": 0.0,
+          "visible_cells": 0
+        }
+      },
+      "travel_m": [
+        0.0,
+        0.0
+      ],
+      "unique": true
+    },
+    {
+      "stamp": 2.1,
+      "policy": "nearest",
+      "map_version": 2,
+      "revision": 1,
+      "known_cells": 1829,
+      "frontiers": 8,
+      "events": [],
+      "robots": {
+        "robot_1": {
+          "mode": "auto",
+          "task": 4,
+          "reason": "assign",
+          "pose": [
+            0.0,
+            -1.5,
+            0.75
+          ],
+          "goal": [
+            4.05,
+            6.75
+          ],
+          "route_m": 12.0,
+          "visible_cells": 59
+        },
+        "robot_2": {
+          "mode": "auto",
+          "task": 6,
+          "reason": "assign",
+          "pose": [
+            0.0,
+            1.5,
+            0.75
+          ],
+          "goal": [
+            1.95,
+            8.85
+          ],
+          "route_m": 9.0,
+          "visible_cells": 110
+        }
+      },
+      "travel_m": [
+        0.0,
+        0.0
+      ],
+      "unique": true
+    },
+    {
+      "stamp": 2.8,
+      "policy": "nearest",
+      "map_version": 4,
+      "revision": 2,
+      "known_cells": 1829,
+      "frontiers": 8,
+      "events": [
+        {
+          "robot": "robot_1",
+          "task": 4,
+          "change": "reassign"
+        },
+        {
+          "robot": "robot_2",
+          "task": 6,
+          "change": "reassign"
+        }
+      ],
+      "robots": {
+        "robot_1": {
+          "mode": "auto",
+          "task": 6,
+          "reason": "assign",
+          "pose": [
+            0.020250005647540092,
+            -1.5,
+            0.75
+          ],
+          "goal": [
+            1.95,
+            8.85
+          ],
+          "route_m": 12.0,
+          "visible_cells": 110
+        },
+        "robot_2": {
+          "mode": "auto",
+          "task": 4,
+          "reason": "assign",
+          "pose": [
+            0.00925000011920929,
+            1.5,
+            0.75
+          ],
+          "goal": [
+            4.05,
+            6.75
+          ],
+          "route_m": 9.0,
+          "visible_cells": 59
+        }
+      },
+      "travel_m": [
+        0.020250005647540092,
+        0.00962500778134292
+      ],
+      "unique": true
+    },
+    {
+      "stamp": 3.5,
+      "policy": "nearest",
+      "map_version": 6,
+      "revision": 3,
+      "known_cells": 1835,
+      "frontiers": 8,
+      "events": [
+        {
+          "robot": "robot_1",
+          "task": 6,
+          "change": "reassign"
+        },
+        {
+          "robot": "robot_2",
+          "task": 4,
+          "change": "reassign"
+        }
+      ],
+      "robots": {
+        "robot_1": {
+          "mode": "auto",
+          "task": 4,
+          "reason": "assign",
+          "pose": [
+            0.003023334313184023,
+            -1.4810395240783691,
+            0.75
+          ],
+          "goal": [
+            4.05,
+            6.75
+          ],
+          "route_m": 12.0,
+          "visible_cells": 56
+        },
+        "robot_2": {
+          "mode": "auto",
+          "task": 8,
+          "reason": "assign",
+          "pose": [
+            -0.009191878139972687,
+            1.5213812589645386,
+            0.75
+          ],
+          "goal": [
+            -1.95,
+            9.15
+          ],
+          "route_m": 9.299999999999999,
+          "visible_cells": 122
+        }
+      },
+      "travel_m": [
+        0.06837478812581753,
+        0.08575003183966423
+      ],
+      "unique": true
+    },
+    {
+      "stamp": 4.2,
+      "policy": "nearest",
+      "map_version": 8,
+      "revision": 4,
+      "known_cells": 1869,
+      "frontiers": 7,
+      "events": [
+        {
+          "robot": "robot_1",
+          "task": 4,
+          "change": "retired"
+        }
+      ],
+      "robots": {
+        "robot_1": {
+          "mode": "auto",
+          "task": 1,
+          "reason": "assign",
+          "pose": [
+            -0.04913182556629181,
+            -1.2305034399032593,
+            0.75
+          ],
+          "goal": [
+            7.949999999999999,
+            3.15
+          ],
+          "route_m": 12.6,
+          "visible_cells": 138
+        },
+        "robot_2": {
+          "mode": "auto",
+          "task": 8,
+          "reason": "retain",
+          "pose": [
+            -0.08176407217979431,
+            1.7343109846115112,
+            0.75
+          ],
+          "goal": [
+            -1.95,
+            9.45
+          ],
+          "route_m": 9.6,
+          "visible_cells": 123
+        }
+      },
+      "travel_m": [
+        0.4115000329106999,
+        0.5301247030287908
+      ],
+      "unique": true
+    },
+    {
+      "stamp": 4.9,
+      "policy": "nearest",
+      "map_version": 10,
+      "revision": 5,
+      "known_cells": 1958,
+      "frontiers": 7,
+      "events": [
+        {
+          "robot": "robot_2",
+          "task": 8,
+          "change": "reassign"
+        }
+      ],
+      "robots": {
+        "robot_1": {
+          "mode": "auto",
+          "task": 1,
+          "reason": "retain",
+          "pose": [
+            -0.06802219897508621,
+            -0.6923071146011353,
+            0.75
+          ],
+          "goal": [
+            7.949999999999999,
+            3.15
+          ],
+          "route_m": 12.0,
+          "visible_cells": 135
+        },
+        "robot_2": {
+          "mode": "auto",
+          "task": 9,
+          "reason": "assign",
+          "pose": [
+            -0.18974119424819946,
+            2.4017176628112793,
+            0.75
+          ],
+          "goal": [
+            1.3499999999999999,
+            10.35
+          ],
+          "route_m": 9.299999999999999,
+          "visible_cells": 136
+        }
+      },
+      "travel_m": [
+        0.9066250127269138,
+        1.0262483174034132
+      ],
+      "unique": true
+    },
+    {
+      "stamp": 5.6,
+      "policy": "nearest",
+      "map_version": 12,
+      "revision": 5,
+      "known_cells": 2030,
+      "frontiers": 7,
+      "events": [],
+      "robots": {
+        "robot_1": {
+          "mode": "auto",
+          "task": 1,
+          "reason": "retain",
+          "pose": [
+            -0.10109616070985794,
+            -0.2920464873313904,
+            0.75
+          ],
+          "goal": [
+            7.949999999999999,
+            3.15
+          ],
+          "route_m": 11.4,
+          "visible_cells": 133
+        },
+        "robot_2": {
+          "mode": "auto",
+          "task": 9,
+          "reason": "retain",
+          "pose": [
+            -0.2058800905942917,
+            2.803008556365967,
+            0.75
+          ],
+          "goal": [
+            1.65,
+            10.65
+          ],
+          "route_m": 9.6,
+          "visible_cells": 133
+        }
+      },
+      "travel_m": [
+        1.3554998253756294,
+        1.4751122413173228
+      ],
+      "unique": true
+    }
+  ]
+}

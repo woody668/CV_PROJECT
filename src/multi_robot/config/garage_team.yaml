@@ -1,0 +1,14 @@
+resolution: 0.30
+side_cells: 480
+sensor_range: 8.0
+lookahead: 1.5
+period: 0.7
+heartbeat_timeout: 2.5
+weights:
+  travel: 0.28
+  shared_route: 0.6
+  switch: 1.5
+  handoff: 3.0
+  hysteresis: 0.15
+  stall_seconds: 10.0
+  passage_half_width: 1.35
