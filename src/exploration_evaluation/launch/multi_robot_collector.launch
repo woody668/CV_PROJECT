@@ -1,0 +1,28 @@
+<launch>
+  <arg name="run_id" default=""/>
+  <arg name="scenario" default="garage"/>
+  <arg name="method" default="unspecified"/>
+  <arg name="random_seed" default=""/>
+  <arg name="adev_commit" default=""/>
+  <arg name="tare_commit" default=""/>
+  <arg name="sample_rate_hz" default="1.0"/>
+  <arg name="wall_time_budget_sec" default="60.0"/>
+  <arg name="voxel_resolution" default="0.30"/>
+  <arg name="output_dir" default="$(env HOME)/.ros/exploration_evaluation"/>
+  <arg name="read_team_status" default="true"/>
+  <node pkg="exploration_evaluation" type="multi_robot_metrics.py" name="multi_robot_metrics" output="screen">
+    <param name="run_id" value="$(arg run_id)"/>
+    <param name="scenario" value="$(arg scenario)"/>
+    <param name="method" value="$(arg method)"/>
+    <param name="random_seed" value="$(arg random_seed)"/>
+    <param name="adev_commit" value="$(arg adev_commit)"/>
+    <param name="tare_commit" value="$(arg tare_commit)"/>
+    <param name="sample_rate_hz" value="$(arg sample_rate_hz)"/>
+    <param name="wall_time_budget_sec" value="$(arg wall_time_budget_sec)"/>
+    <param name="voxel_resolution" value="$(arg voxel_resolution)"/>
+    <param name="output_dir" value="$(arg output_dir)"/>
+    <param name="read_team_status" value="$(arg read_team_status)"/>
+    <rosparam param="robot_names">[robot_1, robot_2]</rosparam>
+    <rosparam param="namespaces">[robot_1, robot_2]</rosparam>
+  </node>
+</launch>

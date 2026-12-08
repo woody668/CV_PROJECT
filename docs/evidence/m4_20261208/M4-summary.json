@@ -1,0 +1,176 @@
+{
+  "protocol": {
+    "scenario": "garage",
+    "voxel_resolution_m": 0.3,
+    "runs_per_method": 3,
+    "time_budget_sec": 60
+  },
+  "run_count": 9,
+  "groups": {
+    "cooperative": {
+      "run_count": 3,
+      "metrics": {
+        "union_volume_m3": {
+          "count": 3,
+          "mean": 405.04499999999996,
+          "sample_stddev": 31.193430029414856,
+          "min": 377.0009999999999,
+          "max": 438.64199999999994
+        },
+        "distance_total_m": {
+          "count": 3,
+          "mean": 35.210872502712654,
+          "sample_stddev": 12.127543865110088,
+          "min": 21.482329312176915,
+          "max": 44.46734948200702
+        },
+        "overlap_ratio": {
+          "count": 3,
+          "mean": 0.5876918282401113,
+          "sample_stddev": 0.21782109969233657,
+          "min": 0.33753491370049415,
+          "max": 0.7354014598540146
+        },
+        "new_volume_per_meter_m3": {
+          "count": 3,
+          "mean": 12.493604117774481,
+          "sample_stddev": 4.379581026081407,
+          "min": 9.864361269778158,
+          "max": 17.54935391416344
+        },
+        "waiting_seconds": {
+          "count": 3,
+          "mean": 0.0,
+          "sample_stddev": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "min_separation_m": {
+          "count": 3,
+          "mean": 2.2415489375365376,
+          "sample_stddev": 0.7478796836994425,
+          "min": 1.5047090739907731,
+          "max": 3.0
+        }
+      }
+    },
+    "nearest": {
+      "run_count": 3,
+      "metrics": {
+        "union_volume_m3": {
+          "count": 3,
+          "mean": 419.2559999999999,
+          "sample_stddev": 14.94915171506397,
+          "min": 402.81299999999993,
+          "max": 432.02699999999993
+        },
+        "distance_total_m": {
+          "count": 3,
+          "mean": 38.69898273509286,
+          "sample_stddev": 1.4174101371342704,
+          "min": 37.13382994518684,
+          "max": 39.896015466754626
+        },
+        "overlap_ratio": {
+          "count": 3,
+          "mean": 0.7315844785403888,
+          "sample_stddev": 0.020926680967178583,
+          "min": 0.719330041872383,
+          "max": 0.7557477042697232
+        },
+        "new_volume_per_meter_m3": {
+          "count": 3,
+          "mean": 10.8340362461743,
+          "sample_stddev": 0.011852845999658518,
+          "min": 10.825681193644343,
+          "max": 10.847601785072838
+        },
+        "waiting_seconds": {
+          "count": 3,
+          "mean": 0.0,
+          "sample_stddev": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "min_separation_m": {
+          "count": 3,
+          "mean": 1.5971505831029218,
+          "sample_stddev": 0.47903307238283477,
+          "min": 1.1913061714290683,
+          "max": 2.125557688084749
+        }
+      }
+    },
+    "single_tare": {
+      "run_count": 3,
+      "metrics": {
+        "union_volume_m3": {
+          "count": 3,
+          "mean": 780.6959999999999,
+          "sample_stddev": 219.08071750841057,
+          "min": 653.7239999999999,
+          "max": 1033.668
+        },
+        "distance_total_m": {
+          "count": 3,
+          "mean": 80.85315795953949,
+          "sample_stddev": 9.664700953282766,
+          "min": 69.69494289093136,
+          "max": 86.59695270767516
+        },
+        "overlap_ratio": {
+          "count": 3,
+          "mean": 0.0,
+          "sample_stddev": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "new_volume_per_meter_m3": {
+          "count": 3,
+          "mean": 9.640723850819446,
+          "sample_stddev": 2.222442441962996,
+          "min": 7.5602660316472505,
+          "max": 11.982114493174533
+        },
+        "waiting_seconds": {
+          "count": 3,
+          "mean": 0.0,
+          "sample_stddev": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "min_separation_m": {
+          "count": 0,
+          "mean": null,
+          "sample_stddev": null,
+          "min": null,
+          "max": null
+        }
+      }
+    }
+  },
+  "mean_difference_from_single_tare": {
+    "cooperative": {
+      "union_volume_m3": -375.65099999999995,
+      "distance_total_m": -45.64228545682683,
+      "overlap_ratio": 0.5876918282401113,
+      "new_volume_per_meter_m3": 2.852880266955035,
+      "waiting_seconds": 0.0,
+      "min_separation_m": null
+    },
+    "nearest": {
+      "union_volume_m3": -361.44,
+      "distance_total_m": -42.154175224446625,
+      "overlap_ratio": 0.7315844785403888,
+      "new_volume_per_meter_m3": 1.1933123953548535,
+      "waiting_seconds": 0.0,
+      "min_separation_m": null
+    }
+  },
+  "interpretation": {
+    "positive_union_volume": "同一时长内并集体积更大表示团队观测范围更大。",
+    "lower_overlap_ratio": "重复观测比例更低表示两车观测更互补。",
+    "waiting_seconds": "让行等待累计值，需结合安全间距和任务状态解释。",
+    "min_separation_m": "里程计采样的最小平面距离；它不等同于碰撞事件。"
+  }
+}

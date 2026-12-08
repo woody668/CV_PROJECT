@@ -1,0 +1,208 @@
+#!/usr/bin/env python3
+"""记录 Garage 单车或双车运行的共同观测、路程和协同状态。
+
+registered_scan 已经由 ADEV/课程桥接器注册到 map 坐标系，因此这里采用
+统一的 map 体素键统计观测并集。脚本只记录数据，不参与导航控制。
+"""
+
+import csv
+import datetime
+import json
+import math
+import os
+import threading
+
+import rospy
+from nav_msgs.msg import Odometry
+from sensor_msgs import point_cloud2
+from sensor_msgs.msg import PointCloud2
+from std_msgs.msg import String
+
+
+class Metrics:
+    def __init__(self):
+        self.lock = threading.RLock()
+        self.resolution = float(rospy.get_param("~voxel_resolution", 0.30))
+        self.z_min = float(rospy.get_param("~z_min", -2.0))
+        self.z_max = float(rospy.get_param("~z_max", 3.0))
+        self.sample_hz = float(rospy.get_param("~sample_rate_hz", 1.0))
+        self.wall_budget = float(rospy.get_param("~wall_time_budget_sec", 60.0))
+        if not (math.isfinite(self.resolution) and self.resolution > 0):
+            raise ValueError("voxel_resolution 必须大于 0")
+        if not (math.isfinite(self.sample_hz) and self.sample_hz > 0):
+            raise ValueError("sample_rate_hz 必须大于 0")
+
+        names = rospy.get_param("~robot_names", [])
+        if isinstance(names, str):
+            names = [item for item in names.split(",") if item]
+        self.names = list(names) or ["robot_1"]
+        namespaces = rospy.get_param("~namespaces", self.names)
+        if isinstance(namespaces, str):
+            namespaces = namespaces.split(",")
+        if len(namespaces) != len(self.names):
+            raise ValueError("namespaces 的数量必须与 robot_names 相同")
+        self.topics = {}
+        self.voxels = {name: set() for name in self.names}
+        self.poses = {}
+        self.last_poses = {}
+        self.distance = {name: 0.0 for name in self.names}
+        self.last_cloud_stamp = {}
+        self.status = {}
+        self.status_events = 0
+        self.finished = False
+        self.wait_seconds = {name: 0.0 for name in self.names}
+        self.min_separation = None
+        self.started_wall = datetime.datetime.now(datetime.timezone.utc)
+        self.started_mono = rospy.get_time()
+        self.sim_start_time = None
+        self.run_id = rospy.get_param("~run_id", "run-" + self.started_wall.strftime("%Y%m%dT%H%M%SZ"))
+        if not self.run_id or any(ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-" for ch in self.run_id):
+            raise ValueError("run_id 含有不允许的字符")
+        base = os.path.expanduser(rospy.get_param("~output_dir", "~/.ros/exploration_evaluation"))
+        self.run_dir = os.path.join(base, self.run_id)
+        os.makedirs(self.run_dir, exist_ok=False)
+        self.csv_file = open(os.path.join(self.run_dir, "timeseries.csv"), "w", newline="", encoding="utf-8")
+        self.csv = csv.DictWriter(self.csv_file, fieldnames=[
+            "elapsed_sim_time_sec", "wall_elapsed_sec", "union_voxels", "union_volume_m3",
+            "overlap_voxels", "overlap_ratio", "distance_total_m", "distance_robot_1_m",
+            "distance_robot_2_m", "new_volume_per_meter_m3", "min_separation_m",
+            "waiting_seconds", "status_events", "known_cells", "frontiers",
+        ])
+        self.csv.writeheader()
+        self.metadata = {
+            "run_id": self.run_id,
+            "scenario": rospy.get_param("~scenario", "garage"),
+            "method": rospy.get_param("~method", "unspecified"),
+            "random_seed_label": rospy.get_param("~random_seed", ""),
+            "robot_names": self.names,
+            "voxel_resolution_m": self.resolution,
+            "z_filter_m": [self.z_min, self.z_max],
+            "sample_rate_hz": self.sample_hz,
+            "wall_time_budget_sec": self.wall_budget,
+            "adev_commit": rospy.get_param("~adev_commit", ""),
+            "tare_commit": rospy.get_param("~tare_commit", ""),
+            "started_at_utc": self.started_wall.isoformat(),
+            "topics": {},
+            "interpretation": {
+                "union_volume_m3": "所有机器人在 map 坐标系中观测到的体素并集体积。",
+                "overlap_ratio": "交集体素数除以并集体素数，表示重复观测比例。",
+                "new_volume_per_meter_m3": "本轮并集体积增量除以团队累计路程。",
+                "min_separation_m": "按里程计采样得到的两车最小平面距离，不能替代 Gazebo 接触事件。",
+            },
+        }
+        self.namespace_by_name = dict(zip(self.names, namespaces))
+        for name in self.names:
+            namespace = self.namespace_by_name[name].strip("/")
+            prefix = ("/" + namespace) if namespace else ""
+            scan_topic = prefix + "/registered_scan" if prefix else "/registered_scan"
+            odom_topic = prefix + "/state_estimation_at_scan" if prefix else "/state_estimation_at_scan"
+            self.topics[name] = {"scan": scan_topic, "odom": odom_topic}
+            self.metadata["topics"][name] = self.topics[name]
+            rospy.Subscriber(scan_topic, PointCloud2, self.cloud_cb, name, queue_size=1)
+            rospy.Subscriber(odom_topic, Odometry, self.odom_cb, name, queue_size=5)
+        self.team_topic = rospy.get_param("~team_status_topic", "/team/status")
+        if rospy.get_param("~read_team_status", bool(len(self.names) > 1)):
+            rospy.Subscriber(self.team_topic, String, self.status_cb, queue_size=5)
+            self.metadata["topics"]["team_status"] = self.team_topic
+        rospy.on_shutdown(self.finish)
+        rospy.loginfo("M4 记录目录：%s", self.run_dir)
+
+    def cloud_cb(self, message, name):
+        stamp = message.header.stamp.to_sec()
+        with self.lock:
+            if stamp and stamp <= self.last_cloud_stamp.get(name, -1):
+                return
+            self.last_cloud_stamp[name] = stamp
+            target = self.voxels[name]
+            for x, y, z in point_cloud2.read_points(message, field_names=("x", "y", "z"), skip_nans=True):
+                if self.z_min <= z <= self.z_max:
+                    target.add((math.floor(x / self.resolution), math.floor(y / self.resolution), math.floor(z / self.resolution)))
+
+    def odom_cb(self, message, name):
+        p = message.pose.pose.position
+        now = (float(p.x), float(p.y), float(p.z))
+        with self.lock:
+            previous = self.last_poses.get(name)
+            if previous is not None:
+                self.distance[name] += math.hypot(now[0] - previous[0], now[1] - previous[1])
+            self.last_poses[name] = now
+            self.poses[name] = now
+            if len(self.names) > 1 and all(item in self.poses for item in self.names):
+                a, b = (self.poses[item] for item in self.names[:2])
+                separation = math.hypot(a[0] - b[0], a[1] - b[1])
+                self.min_separation = separation if self.min_separation is None else min(self.min_separation, separation)
+
+    def status_cb(self, message):
+        try:
+            value = json.loads(message.data)
+        except (TypeError, ValueError):
+            return
+        with self.lock:
+            self.status = value
+            self.status_events += len(value.get("events", []))
+
+    def snapshot(self):
+        with self.lock:
+            sim_time = rospy.get_time()
+            if self.sim_start_time is None:
+                self.sim_start_time = sim_time
+            sets = list(self.voxels.values())
+            union = set().union(*sets) if sets else set()
+            overlap = len(sets[0] & sets[1]) if len(sets) >= 2 else 0
+            union_volume = len(union) * self.resolution ** 3
+            total_distance = sum(self.distance.values())
+            waiting = sum(float(self.status.get("robots", {}).get(name, {}).get("waiting_sec", 0.0) or 0.0) for name in self.names)
+            robots = self.status.get("robots", {})
+            waiting += sum(1.0 for item in robots.values() if str(item.get("reason", "")).startswith("yield_to_")) / self.sample_hz
+            return {
+                "elapsed_sim_time_sec": max(0.0, sim_time - self.sim_start_time),
+                "wall_elapsed_sec": (datetime.datetime.now(datetime.timezone.utc) - self.started_wall).total_seconds(),
+                "union_voxels": len(union), "union_volume_m3": union_volume,
+                "overlap_voxels": overlap,
+                "overlap_ratio": overlap / len(union) if union else 0.0,
+                "distance_total_m": total_distance,
+                "distance_robot_1_m": self.distance.get("robot_1", 0.0),
+                "distance_robot_2_m": self.distance.get("robot_2", 0.0),
+                "new_volume_per_meter_m3": union_volume / total_distance if total_distance > 1e-9 else 0.0,
+                "min_separation_m": self.min_separation,
+                "waiting_seconds": waiting, "status_events": self.status_events,
+                "known_cells": self.status.get("known_cells"), "frontiers": self.status.get("frontiers"),
+            }
+
+    def sample(self, _event=None):
+        with self.lock:
+            if self.finished or self.csv_file.closed:
+                return
+            row = self.snapshot()
+            self.csv.writerow({key: ("" if value is None else value) for key, value in row.items()})
+            self.csv_file.flush()
+
+    def finish(self):
+        with self.lock:
+            if self.finished or self.csv_file.closed:
+                return
+            self.finished = True
+            final = self.snapshot()
+            summary = dict(self.metadata)
+            summary.update(final)
+            summary.update({
+                "finished_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                "observed_voxels_by_robot": {name: len(cells) for name, cells in self.voxels.items()},
+                "status": self.status,
+            })
+            self.csv_file.close()
+            with open(os.path.join(self.run_dir, "summary.json"), "w", encoding="utf-8") as output:
+                json.dump(summary, output, ensure_ascii=False, indent=2, allow_nan=False)
+                output.write("\n")
+        rospy.loginfo("M4 记录已保存：%s", self.run_dir)
+
+
+def main():
+    rospy.init_node("multi_robot_metrics")
+    metrics = Metrics()
+    rospy.Timer(rospy.Duration(1.0 / metrics.sample_hz), metrics.sample)
+    rospy.spin()
+
+
+if __name__ == "__main__":
+    main()
