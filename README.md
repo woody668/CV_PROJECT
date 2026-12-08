@@ -1,6 +1,6 @@
 # Robot Autonomous Exploration
 
-本仓库用于计算机视觉课程期末项目：复现并分析 TARE 单机器人自主探索系统。上游参考仓库作为并列依赖保留原始源码；课程功能、集成代码和文档集中在本仓库。
+本仓库用于计算机视觉课程期末项目：复现和分析 TARE 单机器人自主探索系统，并在 M1–M3 阶段完成 Garage 双机器人隔离、共享地图、前沿任务分配和异常接手。上游参考仓库作为并列依赖保留原始源码；课程功能、集成代码和文档集中在本仓库。
 
 ## 文档
 
@@ -15,6 +15,7 @@
 - 多机器人协同探索设计：docs/多机器人协同探索设计.md
 - M1 双车隔离操作：docs/M1双车隔离操作.md
 - 双车共享地图、任务分配与接手演示见 [M2–M3 操作与验收](docs/双车协同探索操作.md)。
+- 当前实现状态与 M4 计划见[多机器人阶段记录](docs/多机器人协同探索设计.md)。
 
 ## 项目布局
 
@@ -31,6 +32,8 @@ robot-exploration/
         ├── robot_control/
         └── websocket_control/
 ~~~
+
+`multi_robot` 包提供 `garage.launch`（M1 双车隔离）和 `explore.launch`（M2 最近可达任务分配 / M3 协同分配）。团队仿真入口为 `scripts/team_garage.sh`。
 
 M1 双车隔离启动、分车控制与验收步骤见[双车操作说明](docs/M1双车隔离操作.md)。
 
@@ -52,7 +55,7 @@ catkin_make
 source devel/setup.bash
 ~~~
 
-环境安装、依赖和编译顺序见 docs/环境搭建.md。
+新增双车功能依赖 ROS Noetic、ADEV 及 RotorS 工作区，并用 OpenCV 和 NumPy 处理二维地图。环境安装、依赖和编译顺序见 docs/环境搭建.md。
 
 ## 快速运行仿真
 
@@ -63,3 +66,11 @@ scripts/sim.sh stop
 ~~~
 
 自主探索评价节点的启动与结果格式见 docs/评价方案.md。在仓库根目录运行 `bash scripts/garage_control.sh headless` 可启动支持手动接管和恢复探索的 Garage 仿真，操作命令见[遥控教程](docs/WebSocket遥控.md)。
+
+双车协同仿真：
+
+~~~bash
+bash scripts/team_garage.sh cooperative headless
+~~~
+
+选择 `nearest` 可运行 M2 基线，选择 `gui` 可显示 Gazebo 和双车 RViz。双车演示、验收结果和当前 M4 计划见[双车协同探索操作](docs/双车协同探索操作.md)。
