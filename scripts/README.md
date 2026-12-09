@@ -1,0 +1,9 @@
+# 项目脚本
+
+- `sim.sh`：单车 Garage/其他上游场景的启动、停止、重启和状态查看；支持指定初始 x/y。
+- `garage_control.sh`：启动支持手动接管和恢复探索的 Garage 控制入口。
+- `team_garage.sh`：启动双车 `nearest` 或 `cooperative` 场景，可选 GUI/headless、起点和局部规划速度；默认速度保持原有 1.0 m/s。
+- `run_garage_baseline.sh`：运行原始 TARE 单车基线。
+- `run_m4_experiments.sh`：运行 M4 三组配对评价；实验前需确认场景、轮数和仿真时长。
+
+脚本通过 `HOME` 定位 Linux 工作区，不保存本机账户或 Windows 磁盘路径。详细参数见各脚本帮助和 `docs/评价方案.md`。

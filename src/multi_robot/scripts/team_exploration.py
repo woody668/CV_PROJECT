@@ -13,6 +13,7 @@ from rospy.numpy_msg import numpy_msg
 from sensor_msgs import point_cloud2
 from sensor_msgs.msg import PointCloud2, PointField
 from std_msgs.msg import Header, String
+from visualization_msgs.msg import Marker, MarkerArray
 
 from garage_team.coordination import Planner
 from garage_team.grid import Grid
@@ -36,14 +37,15 @@ class Vehicle:
         self.mode_sub = rospy.Subscriber(ns+'team/mode', String, self.on_mode, queue_size=1)
         scan = message_filters.Subscriber(ns+'registered_scan', PointCloud2, queue_size=2)
         pose = message_filters.Subscriber(ns+'state_estimation_at_scan', Odometry, queue_size=2)
-        self.sync = message_filters.TimeSynchronizer([scan, pose], 10)
+        self.sync = message_filters.ApproximateTimeSynchronizer(
+            [scan, pose], queue_size=10, slop=0.08, allow_headerless=False)
         self.sync.registerCallback(self.observe)
 
     def on_mode(self, msg):
         self.mode = (msg.data, time.monotonic())
 
     def observe(self, scan, odom):
-        if scan.header.frame_id == odom.header.frame_id == 'map':
+        if scan.header.frame_id == 'map' and odom.header.frame_id == 'map':
             p = odom.pose.pose.position
             self.sample = (scan, (p.x, p.y, p.z), time.monotonic())
 
@@ -62,6 +64,7 @@ class Team:
         self.vehicles = {name:Vehicle(name) for name in NAMES}
         self.map_pub = rospy.Publisher('/team/map', numpy_msg(OccupancyGrid), queue_size=1, latch=True)
         self.status = rospy.Publisher('/team/status', String, queue_size=1, latch=True)
+        self.frontier_markers = rospy.Publisher('/team/frontiers', MarkerArray, queue_size=1, latch=True)
 
     def publish_map(self, header):
         msg = numpy_msg(OccupancyGrid)()
@@ -72,6 +75,62 @@ class Team:
         msg.info.origin.position.x = msg.info.origin.position.y = -(self.grid.side//2)*self.grid.res
         msg.data = self.grid.occupancy().ravel()
         self.map_pub.publish(msg)
+
+    def publish_frontiers(self, header, chosen, waits, robots):
+        markers = MarkerArray()
+        clear = Marker(header=header, action=Marker.DELETEALL)
+        markers.markers.append(clear)
+        assigned = {task_id: robot for robot, task_id in chosen.items() if task_id is not None}
+        for task_id, task in sorted(self.planner.book.tasks.items()):
+            x, y = self.grid.xy(task.cell)
+            robot = assigned.get(task_id)
+            sphere = Marker(header=header, ns='frontier_candidate', id=task_id,
+                            type=Marker.SPHERE, action=Marker.ADD)
+            sphere.pose.position.x, sphere.pose.position.y, sphere.pose.position.z = x, y, 0.2
+            sphere.pose.orientation.w = 1.0
+            sphere.scale.x = sphere.scale.y = sphere.scale.z = 0.28
+            sphere.color.a = 0.95
+            if robot:
+                sphere.color.r, sphere.color.g, sphere.color.b = 0.2, 1.0, 0.35
+            else:
+                sphere.color.r, sphere.color.g, sphere.color.b = 1.0, 0.75, 0.1
+            markers.markers.append(sphere)
+
+            label = Marker(header=header, ns='frontier_label', id=task_id,
+                           type=Marker.TEXT_VIEW_FACING, action=Marker.ADD)
+            label.pose.position.x, label.pose.position.y, label.pose.position.z = x, y, 0.55
+            label.pose.orientation.w = 1.0
+            label.scale.z = 0.24
+            label.color.r = label.color.g = label.color.b = label.color.a = 1.0
+            label.text = 'F{}'.format(task_id)
+            if robot:
+                label.text += ' → {}'.format(robot)
+                label.text += ' ({})'.format(robots[robot]['reason'])
+            markers.markers.append(label)
+
+        for index, (robot, owner) in enumerate(sorted(waits.items())):
+            pose = robots[robot].get('pose')
+            if pose is None:
+                continue
+            label = Marker(header=header, ns='passage_wait', id=index,
+                           type=Marker.TEXT_VIEW_FACING, action=Marker.ADD)
+            label.pose.position.x, label.pose.position.y, label.pose.position.z = pose[0], pose[1], 0.9
+            label.pose.orientation.w = 1.0
+            label.scale.z = 0.3
+            label.color.r, label.color.g, label.color.b, label.color.a = 1.0, 0.2, 0.1, 1.0
+            label.text = '{} 等待 {}'.format(robot, owner)
+            markers.markers.append(label)
+        for index, (cell, owner) in enumerate(sorted(self.planner.passage.owners.items())):
+            x, y = self.grid.xy(cell)
+            label = Marker(header=header, ns='passage_owner', id=index,
+                           type=Marker.TEXT_VIEW_FACING, action=Marker.ADD)
+            label.pose.position.x, label.pose.position.y, label.pose.position.z = x, y, 0.85
+            label.pose.orientation.w = 1.0
+            label.scale.z = 0.24
+            label.color.r, label.color.g, label.color.b, label.color.a = 0.2, 0.8, 1.0, 1.0
+            label.text = '窄道占用：{}'.format(owner)
+            markers.markers.append(label)
+        self.frontier_markers.publish(markers)
 
     def tick(self):
         now, wall = rospy.Time.now(), time.monotonic()
@@ -126,6 +185,7 @@ class Team:
                                        route_m=max(0,len(path.poses)-1)*self.grid.res,
                                        visible_cells=len(target.visible) if target else 0)
         self.publish_map(header)
+        self.publish_frontiers(header, chosen, waits, record['robots'])
         self.status.publish(json.dumps(record))
 
 
@@ -133,6 +193,9 @@ if __name__ == '__main__':
     rospy.init_node('team_exploration')
     coordinator = Team()
     rate = rospy.Rate(1/rospy.get_param('~period'))
-    while not rospy.is_shutdown():
-        coordinator.tick()
-        rate.sleep()
+    try:
+        while not rospy.is_shutdown():
+            coordinator.tick()
+            rate.sleep()
+    except rospy.ROSInterruptException:
+        pass

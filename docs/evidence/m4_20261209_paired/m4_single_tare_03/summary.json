@@ -1,0 +1,53 @@
+{
+  "run_id": "m4_single_tare_03",
+  "scenario": "garage",
+  "method": "single_tare",
+  "random_seed_label": "pair_03",
+  "robot_names": [
+    "robot_1"
+  ],
+  "voxel_resolution_m": 0.3,
+  "z_filter_m": [
+    -2.0,
+    3.0
+  ],
+  "sample_rate_hz": 1.0,
+  "sim_time_budget_sec": 60.0,
+  "adev_commit": "bf0cba71365271ebff09831a05afd78578150300",
+  "tare_commit": "44500592b86138257273e0cab264e6a847ccefc7",
+  "started_at_utc": "2026-12-09T00:43:22.558541+00:00",
+  "topics": {
+    "robot_1": {
+      "scan": "/registered_scan",
+      "odom": "/state_estimation_at_scan"
+    }
+  },
+  "interpretation": {
+    "union_volume_m3": "所有机器人在 map 坐标系中观测到的体素并集体积。",
+    "overlap_ratio": "交集体素数除以并集体素数，表示重复观测比例。",
+    "new_volume_per_meter_m3": "本轮并集体积增量除以团队累计路程。",
+    "min_separation_m": "按里程计采样得到的两车最小平面距离，不能替代 Gazebo 接触事件。"
+  },
+  "elapsed_sim_time_sec": 60.047,
+  "wall_elapsed_sec": 80.939746,
+  "union_voxels": 37763,
+  "union_volume_m3": 1019.6009999999999,
+  "overlap_voxels": 0,
+  "overlap_ratio": 0.0,
+  "distance_total_m": 107.57312763042597,
+  "distance_robot_1_m": 107.57312763042597,
+  "distance_robot_2_m": 0.0,
+  "new_volume_per_meter_m3": 9.478212844223524,
+  "min_separation_m": null,
+  "waiting_seconds": 0.0,
+  "status_events": 0,
+  "known_cells": null,
+  "frontiers": null,
+  "finished_at_utc": "2026-12-09T00:44:43.512028+00:00",
+  "finish_reason": "sim_time_budget_reached",
+  "sample_count": 60,
+  "observed_voxels_by_robot": {
+    "robot_1": 37763
+  },
+  "status": {}
+}

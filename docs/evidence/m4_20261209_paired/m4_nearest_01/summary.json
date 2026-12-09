@@ -1,0 +1,102 @@
+{
+  "run_id": "m4_nearest_01",
+  "scenario": "garage",
+  "method": "nearest",
+  "random_seed_label": "pair_01",
+  "robot_names": [
+    "robot_1",
+    "robot_2"
+  ],
+  "voxel_resolution_m": 0.3,
+  "z_filter_m": [
+    -2.0,
+    3.0
+  ],
+  "sample_rate_hz": 1.0,
+  "sim_time_budget_sec": 60.0,
+  "adev_commit": "bf0cba71365271ebff09831a05afd78578150300",
+  "tare_commit": "44500592b86138257273e0cab264e6a847ccefc7",
+  "started_at_utc": "2026-12-09T00:32:48.553467+00:00",
+  "topics": {
+    "robot_1": {
+      "scan": "/robot_1/registered_scan",
+      "odom": "/robot_1/state_estimation_at_scan"
+    },
+    "robot_2": {
+      "scan": "/robot_2/registered_scan",
+      "odom": "/robot_2/state_estimation_at_scan"
+    },
+    "team_status": "/team/status"
+  },
+  "interpretation": {
+    "union_volume_m3": "所有机器人在 map 坐标系中观测到的体素并集体积。",
+    "overlap_ratio": "交集体素数除以并集体素数，表示重复观测比例。",
+    "new_volume_per_meter_m3": "本轮并集体积增量除以团队累计路程。",
+    "min_separation_m": "按里程计采样得到的两车最小平面距离，不能替代 Gazebo 接触事件。"
+  },
+  "elapsed_sim_time_sec": 60.025,
+  "wall_elapsed_sec": 105.383791,
+  "union_voxels": 21035,
+  "union_volume_m3": 567.9449999999999,
+  "overlap_voxels": 12131,
+  "overlap_ratio": 0.5767054908485857,
+  "distance_total_m": 63.56330498757663,
+  "distance_robot_1_m": 33.50479236073224,
+  "distance_robot_2_m": 30.058512626844394,
+  "new_volume_per_meter_m3": 8.935108080220248,
+  "min_separation_m": 1.6913461870861053,
+  "waiting_seconds": 0.0,
+  "status_events": 38,
+  "known_cells": 7846,
+  "frontiers": 19,
+  "finished_at_utc": "2026-12-09T00:34:33.940096+00:00",
+  "finish_reason": "sim_time_budget_reached",
+  "sample_count": 60,
+  "observed_voxels_by_robot": {
+    "robot_1": 14421,
+    "robot_2": 18745
+  },
+  "status": {
+    "stamp": 59.5,
+    "policy": "nearest",
+    "map_version": 165,
+    "revision": 35,
+    "known_cells": 7846,
+    "frontiers": 19,
+    "events": [],
+    "robots": {
+      "robot_1": {
+        "mode": "auto",
+        "task": 57,
+        "reason": "retain",
+        "pose": [
+          5.880847930908203,
+          25.596399307250977,
+          0.877102255821228
+        ],
+        "goal": [
+          6.75,
+          27.75
+        ],
+        "route_m": 3.0,
+        "visible_cells": 92
+      },
+      "robot_2": {
+        "mode": "auto",
+        "task": 73,
+        "reason": "retain",
+        "pose": [
+          16.633480072021484,
+          4.642198085784912,
+          0.8770774006843567
+        ],
+        "goal": [
+          16.65,
+          -3.4499999999999997
+        ],
+        "route_m": 8.1,
+        "visible_cells": 151
+      }
+    }
+  }
+}

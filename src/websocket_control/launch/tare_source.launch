@@ -1,0 +1,10 @@
+<launch>
+  <arg name="scene" default="garage"/>
+  <arg name="gui" default="false"/>
+  <group>
+    <remap from="/way_point" to="/tare_waypoint"/>
+    <include file="$(find tare_planner)/launch/explore_$(arg scene).launch">
+      <arg name="rviz" value="$(arg gui)"/>
+    </include>
+  </group>
+</launch>

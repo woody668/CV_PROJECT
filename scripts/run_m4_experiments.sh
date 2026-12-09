@@ -24,48 +24,90 @@ export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
 CPUS="$(python3 -c 'import os; print(",".join(map(str, sorted(os.sched_getaffinity(0))[:2])))')"
 team_pid=""
 
+source_ros() {
+  source /opt/ros/noetic/setup.bash
+  source "$HOME/dependencies/rotors_ws/devel/setup.bash"
+  source "$WORKSPACE/tare_planner/devel/setup.bash"
+  source "$WORKSPACE/autonomous_exploration_development_environment/devel/setup.bash"
+  source "$COURSE/devel/setup.bash"
+  export ROS_PACKAGE_PATH="$COURSE/src:$WORKSPACE/tare_planner/src:$WORKSPACE/autonomous_exploration_development_environment/src:$HOME/dependencies/rotors_ws/src:/opt/ros/noetic/share"
+}
+
+wait_for_sim_clock() {
+  if [[ "$(rosparam get /use_sim_time 2>/dev/null || true)" != "true" ]]; then
+    echo "ROS 参数 /use_sim_time 未启用；本轮不会开始采集。" >&2
+    return 1
+  fi
+  if ! timeout 15 rostopic echo -n 1 /clock >/dev/null 2>&1; then
+    echo "没有收到 Gazebo /clock；本轮不会开始采集。" >&2
+    return 1
+  fi
+}
+
 cleanup() {
   "$COURSE/scripts/sim.sh" stop >/dev/null 2>&1 || true
   if [[ -n "$team_pid" ]] && kill -0 "$team_pid" 2>/dev/null; then
-    kill -INT -- "-$team_pid" >/dev/null 2>&1 || kill -INT "$team_pid" >/dev/null 2>&1 || true
-    sleep 2
+    source_ros
+    rosnode kill /team_exploration >/dev/null 2>&1 || true
+    for _ in {1..30}; do
+      kill -0 "$team_pid" 2>/dev/null || break
+      sleep 1
+    done
+    if kill -0 "$team_pid" 2>/dev/null; then
+      kill -INT "$team_pid" >/dev/null 2>&1 || true
+    fi
+    wait "$team_pid" >/dev/null 2>&1 || true
   fi
   team_pid=""
 }
 trap cleanup EXIT INT TERM
 
 run_one() {
-  local method="$1" index="$2" run_id="m4_${method}_$(printf '%02d' "$index")"
-  local log="$OUTPUT_DIR/logs/${run_id}.log" collector_pid="" launch_pid=""
-  echo "开始 ${run_id}，预算 ${BUDGET_SEC}s"
+  local method="$1" index="$2" run_id pair_id log collector_pid=""
+  run_id="m4_${method}_$(printf '%02d' "$index")"
+  pair_id="pair_$(printf '%02d' "$index")"
+  log="$OUTPUT_DIR/logs/${run_id}.log"
+  echo "开始 ${run_id}，仿真时间预算 ${BUDGET_SEC}s"
   cleanup
   if [[ "$method" == single_tare ]]; then
-    roslaunch exploration_evaluation single_robot_collector.launch \
-      run_id:="$run_id" method:="$method" scenario:=garage random_seed:="pair_$index" \
+    taskset -c "$CPUS" nice -n 10 "$COURSE/scripts/sim.sh" start explore headless garage 0 -1.5 >>"$log" 2>&1
+    wait_for_sim_clock
+    timeout --signal=INT 900 taskset -c "$CPUS" nice -n 10 roslaunch exploration_evaluation single_robot_collector.launch \
+      run_id:="$run_id" method:="$method" scenario:=garage random_seed:="$pair_id" \
       adev_commit:="$ADEv_COMMIT" tare_commit:="$TARE_COMMIT" \
-      wall_time_budget_sec:="$BUDGET_SEC" output_dir:="$OUTPUT_DIR" >"$log" 2>&1 &
+      sim_time_budget_sec:="$BUDGET_SEC" output_dir:="$OUTPUT_DIR" >>"$log" 2>&1 &
     collector_pid="$!"
-    sleep 3
-    "$COURSE/scripts/sim.sh" start explore headless garage >>"$log" 2>&1 &
-    launch_pid="$!"
   else
-    roslaunch exploration_evaluation multi_robot_collector.launch \
-      run_id:="$run_id" method:="$method" scenario:=garage random_seed:="pair_$index" \
-      adev_commit:="$ADEv_COMMIT" tare_commit:="$TARE_COMMIT" \
-      wall_time_budget_sec:="$BUDGET_SEC" output_dir:="$OUTPUT_DIR" >"$log" 2>&1 &
-    collector_pid="$!"
-    sleep 3
-    setsid taskset -c "$CPUS" nice -n 10 "$COURSE/scripts/team_garage.sh" "$method" headless >>"$log" 2>&1 &
+    setsid taskset -c "$CPUS" nice -n 10 "$COURSE/scripts/team_garage.sh" "$method" headless -1.5 1.5 2.0 >>"$log" 2>&1 &
     team_pid="$!"
-    launch_pid="$team_pid"
+    source_ros
+    ready=false
+    for _ in {1..120}; do
+      if rosnode list 2>/dev/null | grep -Fxq /team_exploration && rosnode list 2>/dev/null | grep -Fxq /gazebo; then
+        ready=true
+        break
+      fi
+      if ! kill -0 "$team_pid" 2>/dev/null; then
+        cat "$log" >&2
+        echo "双车仿真启动失败：$run_id" >&2
+        return 1
+      fi
+      sleep 1
+    done
+    [[ "$ready" == true ]] || { echo "双车仿真启动超时：$run_id" >&2; return 1; }
+    wait_for_sim_clock
+    timeout --signal=INT 900 taskset -c "$CPUS" nice -n 10 roslaunch exploration_evaluation multi_robot_collector.launch \
+      run_id:="$run_id" method:="$method" scenario:=garage random_seed:="$pair_id" \
+      adev_commit:="$ADEv_COMMIT" tare_commit:="$TARE_COMMIT" \
+      sim_time_budget_sec:="$BUDGET_SEC" output_dir:="$OUTPUT_DIR" >>"$log" 2>&1 &
+    collector_pid="$!"
   fi
-  sleep "$BUDGET_SEC"
+  if ! wait "$collector_pid"; then
+    echo "采集器未按仿真预算正常结束：$run_id，详见 $log" >&2
+    cleanup
+    return 1
+  fi
   cleanup
-  if [[ -n "$launch_pid" ]] && kill -0 "$launch_pid" 2>/dev/null; then
-    kill -TERM "$launch_pid" >/dev/null 2>&1 || true
-  fi
-  kill -INT "$collector_pid" >/dev/null 2>&1 || true
-  wait "$collector_pid" >/dev/null 2>&1 || true
   if [[ ! -s "$OUTPUT_DIR/$run_id/summary.json" ]]; then
     echo "缺少 $run_id/summary.json，详见 $log" >&2
     return 1
@@ -75,8 +117,8 @@ run_one() {
 
 [[ "$REPETITIONS" =~ ^[1-9][0-9]*$ ]] || { echo "重复次数必须是正整数" >&2; exit 2; }
 [[ "$BUDGET_SEC" =~ ^[1-9][0-9]*$ ]] || { echo "时间预算必须是正整数" >&2; exit 2; }
-for method in single_tare nearest cooperative; do
-  for index in $(seq 1 "$REPETITIONS"); do
+for index in $(seq 1 "$REPETITIONS"); do
+  for method in single_tare nearest cooperative; do
     run_one "$method" "$index"
   done
 done

@@ -70,6 +70,10 @@ Visualization Manager:
     Enabled: true
     Topic: /robot_2/team/route
     Color: 255; 70; 110
+  - Class: rviz/MarkerArray
+    Name: Frontier assignment and passage state
+    Enabled: true
+    Marker Topic: /team/frontiers
   Views:
     Current:
       Class: rviz/Orbit

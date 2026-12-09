@@ -1,0 +1,775 @@
+{
+  "protocol": {
+    "scenario": "garage",
+    "voxel_resolution_m": 0.3,
+    "runs_per_method": 3,
+    "sim_time_budgets_sec": [
+      60.0
+    ],
+    "paired_by": "random_seed_label",
+    "bootstrap_unit": "paired run"
+  },
+  "run_count": 9,
+  "groups": {
+    "cooperative": {
+      "run_count": 3,
+      "metrics": {
+        "union_volume_m3": {
+          "count": 3,
+          "mean": 562.6709999999999,
+          "sample_stddev": 28.05953918010771,
+          "min": 530.901,
+          "max": 584.064
+        },
+        "distance_total_m": {
+          "count": 3,
+          "mean": 62.34239029799409,
+          "sample_stddev": 2.228660612924691,
+          "min": 60.26718440578344,
+          "max": 64.69797219169399
+        },
+        "overlap_ratio": {
+          "count": 3,
+          "mean": 0.5867719449737544,
+          "sample_stddev": 0.038013644214435885,
+          "min": 0.5562570674707877,
+          "max": 0.6293546254386411
+        },
+        "new_volume_per_meter_m3": {
+          "count": 3,
+          "mean": 9.030122797488028,
+          "sample_stddev": 0.47705277369782956,
+          "min": 8.554363019279231,
+          "max": 9.508458137709322
+        },
+        "waiting_seconds": {
+          "count": 3,
+          "mean": 0.0,
+          "sample_stddev": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "min_separation_m": {
+          "count": 3,
+          "mean": 2.3210576184637164,
+          "sample_stddev": 0.318821326034005,
+          "min": 1.9704777297103613,
+          "max": 2.5936478410277926
+        },
+        "elapsed_sim_time_sec": {
+          "count": 3,
+          "mean": 60.01133333333333,
+          "sample_stddev": 0.009018499505646043,
+          "min": 60.002,
+          "max": 60.02
+        },
+        "wall_elapsed_sec": {
+          "count": 3,
+          "mean": 97.57811333333333,
+          "sample_stddev": 4.757816284222031,
+          "min": 93.945745,
+          "max": 102.963785
+        }
+      }
+    },
+    "nearest": {
+      "run_count": 3,
+      "metrics": {
+        "union_volume_m3": {
+          "count": 3,
+          "mean": 566.685,
+          "sample_stddev": 29.585130133227402,
+          "min": 536.4899999999999,
+          "max": 595.6199999999999
+        },
+        "distance_total_m": {
+          "count": 3,
+          "mean": 61.2999095400649,
+          "sample_stddev": 2.220689454333493,
+          "min": 59.12454403452914,
+          "max": 63.56330498757663
+        },
+        "overlap_ratio": {
+          "count": 3,
+          "mean": 0.5792856396402397,
+          "sample_stddev": 0.03821136524282417,
+          "min": 0.542429737080689,
+          "max": 0.6187216909914444
+        },
+        "new_volume_per_meter_m3": {
+          "count": 3,
+          "mean": 9.257857387876278,
+          "sample_stddev": 0.7119212548175046,
+          "min": 8.764475188844704,
+          "max": 10.073988894563884
+        },
+        "waiting_seconds": {
+          "count": 3,
+          "mean": 0.0,
+          "sample_stddev": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "min_separation_m": {
+          "count": 3,
+          "mean": 1.6662005728452924,
+          "sample_stddev": 0.3027067493208723,
+          "min": 1.351705342497083,
+          "max": 1.9555501889526892
+        },
+        "elapsed_sim_time_sec": {
+          "count": 3,
+          "mean": 60.02133333333333,
+          "sample_stddev": 0.007234178138072037,
+          "min": 60.013,
+          "max": 60.026
+        },
+        "wall_elapsed_sec": {
+          "count": 3,
+          "mean": 98.68724900000001,
+          "sample_stddev": 5.833077433114272,
+          "min": 94.71285,
+          "max": 105.383791
+        }
+      }
+    },
+    "single_tare": {
+      "run_count": 3,
+      "metrics": {
+        "union_volume_m3": {
+          "count": 3,
+          "mean": 1107.7289999999998,
+          "sample_stddev": 86.04936852760741,
+          "min": 1019.6009999999999,
+          "max": 1191.5369999999998
+        },
+        "distance_total_m": {
+          "count": 3,
+          "mean": 110.37458159050121,
+          "sample_stddev": 2.6114713905486626,
+          "min": 107.57312763042597,
+          "max": 112.74157696277685
+        },
+        "overlap_ratio": {
+          "count": 3,
+          "mean": 0.0,
+          "sample_stddev": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "new_volume_per_meter_m3": {
+          "count": 3,
+          "mean": 10.027560848981874,
+          "sample_stddev": 0.5453120088090019,
+          "min": 9.478212844223524,
+          "max": 10.568745196755602
+        },
+        "waiting_seconds": {
+          "count": 3,
+          "mean": 0.0,
+          "sample_stddev": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "min_separation_m": {
+          "count": 0,
+          "mean": null,
+          "sample_stddev": null,
+          "min": null,
+          "max": null
+        },
+        "elapsed_sim_time_sec": {
+          "count": 3,
+          "mean": 60.03066666666666,
+          "sample_stddev": 0.016010413278032102,
+          "min": 60.01499999999999,
+          "max": 60.047
+        },
+        "wall_elapsed_sec": {
+          "count": 3,
+          "mean": 87.74937166666666,
+          "sample_stddev": 6.827194296644434,
+          "min": 80.939746,
+          "max": 94.594
+        }
+      }
+    }
+  },
+  "paired_differences": {
+    "cooperative_minus_nearest": {
+      "union_volume_m3": {
+        "pair_count": 3,
+        "difference_direction": "cooperative - nearest",
+        "pairs": [
+          {
+            "pair_id": "pair_01",
+            "difference": -37.04399999999998
+          },
+          {
+            "pair_id": "pair_02",
+            "difference": 47.57400000000007
+          },
+          {
+            "pair_id": "pair_03",
+            "difference": -22.572000000000003
+          }
+        ],
+        "mean_difference": -4.013999999999972,
+        "ci95": [
+          -37.04399999999998,
+          47.57400000000007
+        ],
+        "bootstrap_draws": 20000,
+        "bootstrap_seed": 20261209
+      },
+      "distance_total_m": {
+        "pair_count": 3,
+        "difference_direction": "cooperative - nearest",
+        "pairs": [
+          {
+            "pair_id": "pair_01",
+            "difference": -1.5012906910717874
+          },
+          {
+            "pair_id": "pair_02",
+            "difference": 3.4860925936050435
+          },
+          {
+            "pair_id": "pair_03",
+            "difference": 1.142640371254302
+          }
+        ],
+        "mean_difference": 1.0424807579291862,
+        "ci95": [
+          -1.5012906910717874,
+          3.4860925936050435
+        ],
+        "bootstrap_draws": 20000,
+        "bootstrap_seed": 20261209
+      },
+      "overlap_ratio": {
+        "pair_count": 3,
+        "difference_direction": "cooperative - nearest",
+        "pairs": [
+          {
+            "pair_id": "pair_01",
+            "difference": 0.05264913459005538
+          },
+          {
+            "pair_id": "pair_02",
+            "difference": -0.04401754897961008
+          },
+          {
+            "pair_id": "pair_03",
+            "difference": 0.013827330390098758
+          }
+        ],
+        "mean_difference": 0.007486305333514687,
+        "ci95": [
+          -0.04401754897961008,
+          0.05264913459005538
+        ],
+        "bootstrap_draws": 20000,
+        "bootstrap_seed": 20261209
+      },
+      "new_volume_per_meter_m3": {
+        "pair_count": 3,
+        "difference_direction": "cooperative - nearest",
+        "pairs": [
+          {
+            "pair_id": "pair_01",
+            "difference": -0.3807450609410168
+          },
+          {
+            "pair_id": "pair_02",
+            "difference": 0.2630720466308283
+          },
+          {
+            "pair_id": "pair_03",
+            "difference": -0.565530756854562
+          }
+        ],
+        "mean_difference": -0.22773459038825017,
+        "ci95": [
+          -0.565530756854562,
+          0.2630720466308283
+        ],
+        "bootstrap_draws": 20000,
+        "bootstrap_seed": 20261209
+      },
+      "waiting_seconds": {
+        "pair_count": 3,
+        "difference_direction": "cooperative - nearest",
+        "pairs": [
+          {
+            "pair_id": "pair_01",
+            "difference": 0.0
+          },
+          {
+            "pair_id": "pair_02",
+            "difference": 0.0
+          },
+          {
+            "pair_id": "pair_03",
+            "difference": 0.0
+          }
+        ],
+        "mean_difference": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "bootstrap_draws": 20000,
+        "bootstrap_seed": 20261209
+      },
+      "min_separation_m": {
+        "pair_count": 3,
+        "difference_direction": "cooperative - nearest",
+        "pairs": [
+          {
+            "pair_id": "pair_01",
+            "difference": 0.9023016539416873
+          },
+          {
+            "pair_id": "pair_02",
+            "difference": 1.0473419421559123
+          },
+          {
+            "pair_id": "pair_03",
+            "difference": 0.014927540757672109
+          }
+        ],
+        "mean_difference": 0.6548570456184238,
+        "ci95": [
+          0.014927540757672109,
+          1.0473419421559123
+        ],
+        "bootstrap_draws": 20000,
+        "bootstrap_seed": 20261209
+      },
+      "elapsed_sim_time_sec": {
+        "pair_count": 3,
+        "difference_direction": "cooperative - nearest",
+        "pairs": [
+          {
+            "pair_id": "pair_01",
+            "difference": -0.012999999999998124
+          },
+          {
+            "pair_id": "pair_02",
+            "difference": -0.02400000000000091
+          },
+          {
+            "pair_id": "pair_03",
+            "difference": 0.007000000000005002
+          }
+        ],
+        "mean_difference": -0.00999999999999801,
+        "ci95": [
+          -0.02400000000000091,
+          0.007000000000005002
+        ],
+        "bootstrap_draws": 20000,
+        "bootstrap_seed": 20261209
+      },
+      "wall_elapsed_sec": {
+        "pair_count": 3,
+        "difference_direction": "cooperative - nearest",
+        "pairs": [
+          {
+            "pair_id": "pair_01",
+            "difference": -2.4200060000000008
+          },
+          {
+            "pair_id": "pair_02",
+            "difference": -0.7671050000000008
+          },
+          {
+            "pair_id": "pair_03",
+            "difference": -0.14029600000000642
+          }
+        ],
+        "mean_difference": -1.1091356666666694,
+        "ci95": [
+          -2.4200060000000008,
+          -0.14029600000000642
+        ],
+        "bootstrap_draws": 20000,
+        "bootstrap_seed": 20261209
+      }
+    },
+    "nearest_minus_single_tare": {
+      "union_volume_m3": {
+        "pair_count": 3,
+        "difference_direction": "nearest - single_tare",
+        "pairs": [
+          {
+            "pair_id": "pair_01",
+            "difference": -544.1039999999998
+          },
+          {
+            "pair_id": "pair_02",
+            "difference": -655.0469999999999
+          },
+          {
+            "pair_id": "pair_03",
+            "difference": -423.981
+          }
+        ],
+        "mean_difference": -541.0439999999999,
+        "ci95": [
+          -655.0469999999999,
+          -423.981
+        ],
+        "bootstrap_draws": 20000,
+        "bootstrap_seed": 20261209
+      },
+      "distance_total_m": {
+        "pair_count": 3,
+        "difference_direction": "nearest - single_tare",
+        "pairs": [
+          {
+            "pair_id": "pair_01",
+            "difference": -47.245735190724176
+          },
+          {
+            "pair_id": "pair_02",
+            "difference": -51.5296973646879
+          },
+          {
+            "pair_id": "pair_03",
+            "difference": -48.448583595896835
+          }
+        ],
+        "mean_difference": -49.074672050436305,
+        "ci95": [
+          -51.5296973646879,
+          -47.245735190724176
+        ],
+        "bootstrap_draws": 20000,
+        "bootstrap_seed": 20261209
+      },
+      "overlap_ratio": {
+        "pair_count": 3,
+        "difference_direction": "nearest - single_tare",
+        "pairs": [
+          {
+            "pair_id": "pair_01",
+            "difference": 0.5767054908485857
+          },
+          {
+            "pair_id": "pair_02",
+            "difference": 0.6187216909914444
+          },
+          {
+            "pair_id": "pair_03",
+            "difference": 0.542429737080689
+          }
+        ],
+        "mean_difference": 0.5792856396402397,
+        "ci95": [
+          0.542429737080689,
+          0.6187216909914444
+        ],
+        "bootstrap_draws": 20000,
+        "bootstrap_seed": 20261209
+      },
+      "new_volume_per_meter_m3": {
+        "pair_count": 3,
+        "difference_direction": "nearest - single_tare",
+        "pairs": [
+          {
+            "pair_id": "pair_01",
+            "difference": -1.1006164257462512
+          },
+          {
+            "pair_id": "pair_02",
+            "difference": -1.8042700079108975
+          },
+          {
+            "pair_id": "pair_03",
+            "difference": 0.5957760503403602
+          }
+        ],
+        "mean_difference": -0.7697034611055962,
+        "ci95": [
+          -1.8042700079108975,
+          0.5957760503403602
+        ],
+        "bootstrap_draws": 20000,
+        "bootstrap_seed": 20261209
+      },
+      "waiting_seconds": {
+        "pair_count": 3,
+        "difference_direction": "nearest - single_tare",
+        "pairs": [
+          {
+            "pair_id": "pair_01",
+            "difference": 0.0
+          },
+          {
+            "pair_id": "pair_02",
+            "difference": 0.0
+          },
+          {
+            "pair_id": "pair_03",
+            "difference": 0.0
+          }
+        ],
+        "mean_difference": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "bootstrap_draws": 20000,
+        "bootstrap_seed": 20261209
+      },
+      "min_separation_m": {
+        "pair_count": 0,
+        "pairs": [],
+        "mean_difference": null,
+        "ci95": null
+      },
+      "elapsed_sim_time_sec": {
+        "pair_count": 3,
+        "difference_direction": "nearest - single_tare",
+        "pairs": [
+          {
+            "pair_id": "pair_01",
+            "difference": -0.005000000000002558
+          },
+          {
+            "pair_id": "pair_02",
+            "difference": 0.01100000000000989
+          },
+          {
+            "pair_id": "pair_03",
+            "difference": -0.03399999999999892
+          }
+        ],
+        "mean_difference": -0.009333333333330529,
+        "ci95": [
+          -0.03399999999999892,
+          0.01100000000000989
+        ],
+        "bootstrap_draws": 20000,
+        "bootstrap_seed": 20261209
+      },
+      "wall_elapsed_sec": {
+        "pair_count": 3,
+        "difference_direction": "nearest - single_tare",
+        "pairs": [
+          {
+            "pair_id": "pair_01",
+            "difference": 10.789791000000008
+          },
+          {
+            "pair_id": "pair_02",
+            "difference": 6.998480999999998
+          },
+          {
+            "pair_id": "pair_03",
+            "difference": 15.025360000000006
+          }
+        ],
+        "mean_difference": 10.937877333333338,
+        "ci95": [
+          6.998480999999998,
+          15.025360000000006
+        ],
+        "bootstrap_draws": 20000,
+        "bootstrap_seed": 20261209
+      }
+    },
+    "cooperative_minus_single_tare": {
+      "union_volume_m3": {
+        "pair_count": 3,
+        "difference_direction": "cooperative - single_tare",
+        "pairs": [
+          {
+            "pair_id": "pair_01",
+            "difference": -581.1479999999998
+          },
+          {
+            "pair_id": "pair_02",
+            "difference": -607.4729999999998
+          },
+          {
+            "pair_id": "pair_03",
+            "difference": -446.553
+          }
+        ],
+        "mean_difference": -545.0579999999999,
+        "ci95": [
+          -607.4729999999998,
+          -446.553
+        ],
+        "bootstrap_draws": 20000,
+        "bootstrap_seed": 20261209
+      },
+      "distance_total_m": {
+        "pair_count": 3,
+        "difference_direction": "cooperative - single_tare",
+        "pairs": [
+          {
+            "pair_id": "pair_01",
+            "difference": -48.74702588179596
+          },
+          {
+            "pair_id": "pair_02",
+            "difference": -48.043604771082855
+          },
+          {
+            "pair_id": "pair_03",
+            "difference": -47.30594322464253
+          }
+        ],
+        "mean_difference": -48.032191292507115,
+        "ci95": [
+          -48.74702588179596,
+          -47.30594322464253
+        ],
+        "bootstrap_draws": 20000,
+        "bootstrap_seed": 20261209
+      },
+      "overlap_ratio": {
+        "pair_count": 3,
+        "difference_direction": "cooperative - single_tare",
+        "pairs": [
+          {
+            "pair_id": "pair_01",
+            "difference": 0.6293546254386411
+          },
+          {
+            "pair_id": "pair_02",
+            "difference": 0.5747041420118343
+          },
+          {
+            "pair_id": "pair_03",
+            "difference": 0.5562570674707877
+          }
+        ],
+        "mean_difference": 0.5867719449737544,
+        "ci95": [
+          0.5562570674707877,
+          0.6293546254386411
+        ],
+        "bootstrap_draws": 20000,
+        "bootstrap_seed": 20261209
+      },
+      "new_volume_per_meter_m3": {
+        "pair_count": 3,
+        "difference_direction": "cooperative - single_tare",
+        "pairs": [
+          {
+            "pair_id": "pair_01",
+            "difference": -1.481361486687268
+          },
+          {
+            "pair_id": "pair_02",
+            "difference": -1.5411979612800693
+          },
+          {
+            "pair_id": "pair_03",
+            "difference": 0.030245293485798186
+          }
+        ],
+        "mean_difference": -0.9974380514938463,
+        "ci95": [
+          -1.5411979612800693,
+          0.030245293485798186
+        ],
+        "bootstrap_draws": 20000,
+        "bootstrap_seed": 20261209
+      },
+      "waiting_seconds": {
+        "pair_count": 3,
+        "difference_direction": "cooperative - single_tare",
+        "pairs": [
+          {
+            "pair_id": "pair_01",
+            "difference": 0.0
+          },
+          {
+            "pair_id": "pair_02",
+            "difference": 0.0
+          },
+          {
+            "pair_id": "pair_03",
+            "difference": 0.0
+          }
+        ],
+        "mean_difference": 0.0,
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "bootstrap_draws": 20000,
+        "bootstrap_seed": 20261209
+      },
+      "min_separation_m": {
+        "pair_count": 0,
+        "pairs": [],
+        "mean_difference": null,
+        "ci95": null
+      },
+      "elapsed_sim_time_sec": {
+        "pair_count": 3,
+        "difference_direction": "cooperative - single_tare",
+        "pairs": [
+          {
+            "pair_id": "pair_01",
+            "difference": -0.018000000000000682
+          },
+          {
+            "pair_id": "pair_02",
+            "difference": -0.012999999999991019
+          },
+          {
+            "pair_id": "pair_03",
+            "difference": -0.026999999999993918
+          }
+        ],
+        "mean_difference": -0.01933333333332854,
+        "ci95": [
+          -0.026999999999993918,
+          -0.012999999999991019
+        ],
+        "bootstrap_draws": 20000,
+        "bootstrap_seed": 20261209
+      },
+      "wall_elapsed_sec": {
+        "pair_count": 3,
+        "difference_direction": "cooperative - single_tare",
+        "pairs": [
+          {
+            "pair_id": "pair_01",
+            "difference": 8.369785000000007
+          },
+          {
+            "pair_id": "pair_02",
+            "difference": 6.231375999999997
+          },
+          {
+            "pair_id": "pair_03",
+            "difference": 14.885064
+          }
+        ],
+        "mean_difference": 9.828741666666668,
+        "ci95": [
+          6.231375999999997,
+          14.885064
+        ],
+        "bootstrap_draws": 20000,
+        "bootstrap_seed": 20261209
+      }
+    }
+  },
+  "interpretation": {
+    "positive_union_volume": "同一仿真时长内并集体积更大表示团队观测范围更大。",
+    "lower_overlap_ratio": "重复观测比例更低表示两车观测更互补。",
+    "waiting_seconds": "让行等待累计值，需结合安全间距和任务状态解释。",
+    "min_separation_m": "里程计采样的最小平面距离；它不等同于 Gazebo 接触事件。",
+    "bootstrap_ci": "以相同 pair_id 的运行差值为单位重采样；样本数少时区间仅作描述。"
+  }
+}

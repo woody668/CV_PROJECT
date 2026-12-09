@@ -9,7 +9,7 @@ from geometry_msgs.msg import PointStamped
 from nav_msgs.msg import Odometry, Path
 from std_msgs.msg import String
 from sensor_msgs.msg import Joy
-from robot_control.srv import Control, ControlResponse
+from robot_control.srv import Control, ControlRequest, ControlResponse
 
 
 class RobotControl:
@@ -19,6 +19,11 @@ class RobotControl:
             raise ValueError("timeout 必须为正数")
         self.managed = rospy.get_param("~managed", False)
         self.cv = threading.Condition()
+        self.require_link = rospy.get_param("~require_chassis", False)
+        self.link = ""
+        self.link_time = 0.0
+        self.start_auto = rospy.get_param("~start_auto", False)
+        self.pad_ready = False
         self.team = rospy.get_param("~team_control", False)
         self.mode = "auto" if self.team else "standby"
         self.route_stamp = rospy.Time()
@@ -37,8 +42,48 @@ class RobotControl:
             rospy.Subscriber("team/command", Path, self.team_route, queue_size=1)
         elif self.managed:
             rospy.Subscriber("tare_waypoint", PointStamped, self.waypoint, queue_size=1)
+        if self.require_link:
+            self.permit = rospy.Publisher("chassis/permit", String, queue_size=1)
+            rospy.Subscriber("chassis/session", String, self.chassis_session, queue_size=1)
+        if rospy.get_param("~local_inputs", False):
+            rospy.Subscriber("way_point", PointStamped, self.operator_goal, queue_size=1)
+            rospy.Subscriber("joy", Joy, self.gamepad, queue_size=1)
         rospy.Service("robot_control/command", Control, self.command)
         rospy.on_shutdown(self.shutdown)
+
+    def chassis_session(self, msg):
+        with self.cv:
+            if self.link and self.link != msg.data:
+                self.standby()
+                self.pad_ready = False
+            if self.start_auto and msg.data:
+                self.pending_resume = rospy.Time.now()
+                self.start_auto = False
+            self.link = msg.data
+            self.link_time = time.monotonic()
+
+    def operator_goal(self, msg):
+        with self.cv:
+            if self.mode in ("standby", "navigate") and msg.header.frame_id == "map":
+                self.operate(ControlRequest("rviz", "navigate", 0, 0, msg.point.x, msg.point.y))
+
+    def gamepad(self, msg):
+        if msg.header.frame_id == "waypoint_tool" or len(msg.axes) < 5:
+            return
+        with self.cv:
+            if msg.axes[2] <= 0 or not self.link or self.owner not in ("", "gamepad"):
+                return
+            forward, turn = msg.axes[4], msg.axes[3]
+            if not forward and not turn:
+                self.pad_ready = True
+            if not self.pad_ready or not self.owner and not (forward or turn):
+                return
+            if not self.owner:
+                if self.operate(ControlRequest("gamepad", "acquire", 0, 0, 0, 0)):
+                    return
+                # 制动等待期间的输入已过期，等待手柄下一帧。
+                return
+            self.operate(ControlRequest("gamepad", "drive", forward, turn, 0, 0))
 
     def output(self, forward=0.0, turn=0.0, hold=False):
         msg = Joy()
@@ -52,9 +97,12 @@ class RobotControl:
     def standby(self):
         self.mode = "standby"
         self.owner = ""
+        self.start_auto = False
         self.pending_resume = None
         self.stationary_since = None
         self.output()
+        if self.require_link:
+            self.permit.publish("")
         self.cv.notify_all()
 
     def odometry(self, msg):
@@ -84,7 +132,7 @@ class RobotControl:
                 self.mode = "auto"
                 self.pending_resume = None
                 self.cv.notify_all()
-            if self.mode in ("auto", "navigate"):
+            if self.mode == "auto":
                 self.last_goal = time.monotonic()
                 self.goal.publish(msg)
                 self.output(forward=1.0)
@@ -108,6 +156,10 @@ class RobotControl:
 
     def expire(self):
         now = time.monotonic()
+        if self.require_link and self.link and now - self.link_time > 1.0:
+            self.standby()
+            self.link = ""
+            self.pad_ready = False
         if self.mode == "manual" and (now >= self.lease_end or now - self.last_odom > 0.5):
             self.standby()
         elif self.team and self.mode == "auto":
@@ -121,6 +173,8 @@ class RobotControl:
     def operate(self, req):
         if req.op == "status":
             return ""
+        if self.require_link and not self.link and req.op in ("acquire", "navigate", "resume", "drive"):
+            return "chassis_offline"
         if not req.session:
             return "session_required"
         if self.owner and req.session != self.owner:
@@ -211,6 +265,8 @@ class RobotControl:
                     self.team_mode.publish(self.mode)
                     last_mode_pub = time.monotonic()
                 self.expire()
+                if self.require_link:
+                    self.permit.publish(self.link if self.mode != "standby" else "")
                 if self.mode == "standby":
                     self.output()
             time.sleep(0.05)

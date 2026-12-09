@@ -1,7 +1,10 @@
 <launch>
   <arg name="team_control" default="false"/>
+  <arg name="max_speed" default="1.0"/>
   <arg name="gui" default="false"/>
   <arg name="rviz" default="$(arg gui)"/>
+  <arg name="robot_1_x" default="0"/><arg name="robot_1_y" default="-1.5"/>
+  <arg name="robot_2_x" default="0"/><arg name="robot_2_y" default="1.5"/>
   <include file="$(find gazebo_ros)/launch/empty_world.launch">
     <arg name="world_name" value="$(find vehicle_simulator)/world/garage.world"/>
     <arg name="gui" value="$(arg gui)"/>
@@ -9,13 +12,15 @@
   </include>
   <include file="$(find multi_robot)/launch/robot.launch">
     <arg name="team_control" value="$(arg team_control)"/>
+    <arg name="max_speed" value="$(arg max_speed)"/>
     <arg name="id" value="robot_1"/><arg name="port" value="8771"/>
-    <arg name="x" value="0"/><arg name="y" value="-1.5"/>
+    <arg name="x" value="$(arg robot_1_x)"/><arg name="y" value="$(arg robot_1_y)"/>
   </include>
   <include file="$(find multi_robot)/launch/robot.launch">
     <arg name="team_control" value="$(arg team_control)"/>
+    <arg name="max_speed" value="$(arg max_speed)"/>
     <arg name="id" value="robot_2"/><arg name="port" value="8772"/>
-    <arg name="x" value="0"/><arg name="y" value="1.5"/>
+    <arg name="x" value="$(arg robot_2_x)"/><arg name="y" value="$(arg robot_2_y)"/>
   </include>
   <node if="$(arg rviz)" pkg="rviz" type="rviz" name="rviz_m1" args="-d $(find multi_robot)/rviz/garage.rviz"/>
 </launch>

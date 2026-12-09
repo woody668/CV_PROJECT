@@ -26,11 +26,13 @@ class Metrics:
         self.z_min = float(rospy.get_param("~z_min", -2.0))
         self.z_max = float(rospy.get_param("~z_max", 3.0))
         self.sample_hz = float(rospy.get_param("~sample_rate_hz", 1.0))
-        self.wall_budget = float(rospy.get_param("~wall_time_budget_sec", 60.0))
+        self.sim_budget = float(rospy.get_param("~sim_time_budget_sec", 60.0))
         if not (math.isfinite(self.resolution) and self.resolution > 0):
             raise ValueError("voxel_resolution 必须大于 0")
         if not (math.isfinite(self.sample_hz) and self.sample_hz > 0):
             raise ValueError("sample_rate_hz 必须大于 0")
+        if not (math.isfinite(self.sim_budget) and self.sim_budget > 0):
+            raise ValueError("sim_time_budget_sec 必须大于 0")
 
         names = rospy.get_param("~robot_names", [])
         if isinstance(names, str):
@@ -53,8 +55,9 @@ class Metrics:
         self.wait_seconds = {name: 0.0 for name in self.names}
         self.min_separation = None
         self.started_wall = datetime.datetime.now(datetime.timezone.utc)
-        self.started_mono = rospy.get_time()
-        self.sim_start_time = None
+        self.sim_start_time = rospy.Time.now().to_sec()
+        self.sample_count = 0
+        self.finish_reason = "running"
         self.run_id = rospy.get_param("~run_id", "run-" + self.started_wall.strftime("%Y%m%dT%H%M%SZ"))
         if not self.run_id or any(ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-" for ch in self.run_id):
             raise ValueError("run_id 含有不允许的字符")
@@ -78,7 +81,7 @@ class Metrics:
             "voxel_resolution_m": self.resolution,
             "z_filter_m": [self.z_min, self.z_max],
             "sample_rate_hz": self.sample_hz,
-            "wall_time_budget_sec": self.wall_budget,
+            "sim_time_budget_sec": self.sim_budget,
             "adev_commit": rospy.get_param("~adev_commit", ""),
             "tare_commit": rospy.get_param("~tare_commit", ""),
             "started_at_utc": self.started_wall.isoformat(),
@@ -144,8 +147,6 @@ class Metrics:
     def snapshot(self):
         with self.lock:
             sim_time = rospy.get_time()
-            if self.sim_start_time is None:
-                self.sim_start_time = sim_time
             sets = list(self.voxels.values())
             union = set().union(*sets) if sets else set()
             overlap = len(sets[0] & sets[1]) if len(sets) >= 2 else 0
@@ -176,6 +177,10 @@ class Metrics:
             row = self.snapshot()
             self.csv.writerow({key: ("" if value is None else value) for key, value in row.items()})
             self.csv_file.flush()
+            self.sample_count += 1
+            if row["elapsed_sim_time_sec"] >= self.sim_budget:
+                self.finish_reason = "sim_time_budget_reached"
+                rospy.signal_shutdown(self.finish_reason)
 
     def finish(self):
         with self.lock:
@@ -187,6 +192,8 @@ class Metrics:
             summary.update(final)
             summary.update({
                 "finished_at_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                "finish_reason": self.finish_reason,
+                "sample_count": self.sample_count,
                 "observed_voxels_by_robot": {name: len(cells) for name, cells in self.voxels.items()},
                 "status": self.status,
             })

@@ -11,7 +11,8 @@
   <depend>robot_control</depend>
   <exec_depend>python3-websockets</exec_depend>
   <exec_depend>python3-tk</exec_depend>
-  <test_depend>geometry_msgs</test_depend>
+  <depend>geometry_msgs</depend>
+  <depend>std_msgs</depend>
   <test_depend>rostest</test_depend>
   <test_depend>sensor_msgs</test_depend>
 </package>

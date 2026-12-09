@@ -85,7 +85,7 @@ async def keyboard(socket, level):
                 await asyncio.sleep(0.25)
                 continue
             manual = reply["owner"] and reply["mode"] == "manual"
-            names = {"manual": "手动", "standby": "待机", "auto": "自主探索"}
+            names = {"manual": "手动", "standby": "待机", "auto": "自主探索", "navigate": "目标导航"}
             label.set(names[reply["mode"]] + (" · 本窗口控制" if manual else ""))
             await asyncio.sleep(0.06)
     finally:
