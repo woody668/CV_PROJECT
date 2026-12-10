@@ -132,7 +132,11 @@ rosrun websocket_control teleop_client.py standby
 
 键盘窗口中按住 W/S 前后移动、A/D 转向，释放按键停车。关闭窗口或连接断开后进入待机。点击“恢复探索”后等待新的 TARE 或团队路径。
 
-## 6. 已完成验收
+## 6. 仿真验收
+
+目标导航、运动中断线、超时、异常应答、输入中断、显式恢复和团队接手均完成 Garage 实测。[逐项里程计证据](evidence/garage_ws_acceptance/README.md)
+
+以下为前期回环和集成检查。
 
 | 项目 | 结果 |
 |---|---|

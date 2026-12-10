@@ -73,6 +73,7 @@
       <remap from="selected_waypoint" to="goal"/>
       <include file="$(find websocket_control)/launch/teleop.launch">
         <arg name="team_control" value="$(arg team_control)"/>
+        <arg name="require_chassis" value="true"/>
         <arg name="managed" value="true"/><arg name="port" value="$(arg port)"/>
         <arg name="joy_output" value="/$(arg id)/joy"/>
       </include>

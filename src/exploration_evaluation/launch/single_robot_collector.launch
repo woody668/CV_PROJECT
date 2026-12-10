@@ -1,5 +1,6 @@
 <launch>
   <arg name="run_id" default=""/>
+  <arg name="release_from_standby" default="false"/>
   <arg name="scenario" default="garage"/>
   <arg name="method" default="tare"/>
   <arg name="random_seed" default=""/>
@@ -11,6 +12,7 @@
   <arg name="output_dir" default="$(env HOME)/.ros/exploration_evaluation"/>
   <node pkg="exploration_evaluation" type="multi_robot_metrics.py" name="single_robot_metrics" output="screen" required="true">
     <param name="run_id" value="$(arg run_id)"/>
+    <param name="release_from_standby" value="$(arg release_from_standby)"/>
     <param name="scenario" value="$(arg scenario)"/>
     <param name="method" value="$(arg method)"/>
     <param name="random_seed" value="$(arg random_seed)"/>

@@ -5,3 +5,5 @@
 - `multi_robot_collector.launch`：统计双车观测并集、重复观测、里程和团队状态。
 
 M4 launch 节点在运行达到仿真时长预算后自动退出并写入摘要。
+
+`m4_world.launch` 为配对实验启动待机车辆。记录器在 `release_from_standby:=true` 时等待真实反馈，保存起点和限速，然后启动探索。日常记录默认只采样。

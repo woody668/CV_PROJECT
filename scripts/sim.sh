@@ -24,13 +24,16 @@ launch_one(){
     export LD_LIBRARY_PATH="$HOME/projects/robot-exploration/tare_planner/devel/lib:$HOME/projects/robot-exploration/autonomous_exploration_development_environment/devel/lib:$HOME/dependencies/rotors_ws/devel/lib:/opt/ros/noetic/lib"
     export GAZEBO_MODEL_PATH="$HOME/projects/robot-exploration/autonomous_exploration_development_environment/src/vehicle_simulator/mesh:/usr/share/gazebo-11/models"
     export GAZEBO_PLUGIN_PATH="$HOME/dependencies/rotors_ws/devel/lib"
+    source "$HOME/projects/robot-exploration/CV_PROJECT/devel/setup.bash" --extend
+    gui=false; [[ "$SIM_DISPLAY" == gui ]] && gui=true
+    start_auto=false; [[ "$SIM_MODE" == explore ]] && start_auto=true
+    runner=(roslaunch)
+    if [[ "$gui" == false ]]; then runner=(xvfb-run -a roslaunch); fi
     if [[ "$SIM_SERVICE" == vehicle ]]; then
-      if [[ "$SIM_DISPLAY" == gui ]]; then exec roslaunch vehicle_simulator "system_$SIM_SCENE.launch" gazebo_gui:=true vehicleX:="$SIM_X" vehicleY:="$SIM_Y"
-      else exec xvfb-run -a roslaunch vehicle_simulator "system_$SIM_SCENE.launch" gazebo_gui:=false vehicleX:="$SIM_X" vehicleY:="$SIM_Y"; fi
+      exec "${runner[@]}" websocket_control controlled_vehicle.launch scene:="$SIM_SCENE" gui:="$gui" x:="${SIM_X:-0}" y:="${SIM_Y:-0}" local_inputs:=true start_auto:="$start_auto"
     elif [[ "$SIM_MODE" == explore ]]; then
-      if [[ "$SIM_DISPLAY" == gui ]]; then exec roslaunch tare_planner "explore_$SIM_SCENE.launch"
-      else exec xvfb-run -a roslaunch tare_planner "explore_$SIM_SCENE.launch"; fi
-    else exit 0; fi
+      exec "${runner[@]}" websocket_control tare_source.launch scene:="$SIM_SCENE" gui:="$gui"
+    fi
   ' > "$logfile" 2>&1 < /dev/null &
   echo "$!" > "$pf"; echo "$service started, PID $(cat "$pf"), log: $logfile"
 }

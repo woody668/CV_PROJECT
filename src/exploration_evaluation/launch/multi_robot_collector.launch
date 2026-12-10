@@ -1,5 +1,6 @@
 <launch>
   <arg name="run_id" default=""/>
+  <arg name="release_from_standby" default="false"/>
   <arg name="scenario" default="garage"/>
   <arg name="method" default="unspecified"/>
   <arg name="random_seed" default=""/>
@@ -12,6 +13,7 @@
   <arg name="read_team_status" default="true"/>
   <node pkg="exploration_evaluation" type="multi_robot_metrics.py" name="multi_robot_metrics" output="screen" required="true">
     <param name="run_id" value="$(arg run_id)"/>
+    <param name="release_from_standby" value="$(arg release_from_standby)"/>
     <param name="scenario" value="$(arg scenario)"/>
     <param name="method" value="$(arg method)"/>
     <param name="random_seed" value="$(arg random_seed)"/>

@@ -6,4 +6,7 @@
 - `run_garage_baseline.sh`：运行原始 TARE 单车基线。
 - `run_m4_experiments.sh`：运行 M4 三组配对评价；实验前需确认场景、轮数和仿真时长。
 
+- `build_garage_lidar.sh` 在课程工作区构建雷达退出修复。首次跑 M4 前执行一次。[补丁说明](patches/README.md)
+- `run_garage_acceptance.sh` 在四个独立 Garage 世界验收单车与双车目标导航、通信故障停车、重连和队友接手。第一个参数指定新输出目录。
+
 脚本通过 `HOME` 定位 Linux 工作区，不保存本机账户或 Windows 磁盘路径。详细参数见各脚本帮助和 `docs/评价方案.md`。

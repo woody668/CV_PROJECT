@@ -1,0 +1,64 @@
+{
+  "m4_cooperative_01": {
+    "samples": 60,
+    "last_sample_sim_s": 60.001,
+    "roslaunch_monitor_exits": 2,
+    "shutdown_messages": [
+      "Segmentation fault (core dumped)"
+    ]
+  },
+  "m4_cooperative_02": {
+    "samples": 60,
+    "last_sample_sim_s": 60.0,
+    "roslaunch_monitor_exits": 2,
+    "shutdown_messages": []
+  },
+  "m4_cooperative_03": {
+    "samples": 60,
+    "last_sample_sim_s": 60.025999999999996,
+    "roslaunch_monitor_exits": 2,
+    "shutdown_messages": []
+  },
+  "m4_nearest_01": {
+    "samples": 60,
+    "last_sample_sim_s": 60.0,
+    "roslaunch_monitor_exits": 2,
+    "shutdown_messages": [
+      "Segmentation fault (core dumped)"
+    ]
+  },
+  "m4_nearest_02": {
+    "samples": 60,
+    "last_sample_sim_s": 60.041,
+    "roslaunch_monitor_exits": 2,
+    "shutdown_messages": []
+  },
+  "m4_nearest_03": {
+    "samples": 60,
+    "last_sample_sim_s": 60.004999999999995,
+    "roslaunch_monitor_exits": 2,
+    "shutdown_messages": []
+  },
+  "m4_single_tare_01": {
+    "samples": 60,
+    "last_sample_sim_s": 60.545,
+    "roslaunch_monitor_exits": 2,
+    "shutdown_messages": [
+      "Segmentation fault (core dumped)"
+    ]
+  },
+  "m4_single_tare_02": {
+    "samples": 60,
+    "last_sample_sim_s": 60.64099999999999,
+    "roslaunch_monitor_exits": 2,
+    "shutdown_messages": [
+      "Segmentation fault (core dumped)"
+    ]
+  },
+  "m4_single_tare_03": {
+    "samples": 60,
+    "last_sample_sim_s": 60.80200000000001,
+    "roslaunch_monitor_exits": 2,
+    "shutdown_messages": []
+  }
+}

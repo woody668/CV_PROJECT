@@ -25,7 +25,8 @@ class RobotControl:
         self.start_auto = rospy.get_param("~start_auto", False)
         self.pad_ready = False
         self.team = rospy.get_param("~team_control", False)
-        self.mode = "auto" if self.team else "standby"
+        self.team_speed = float(rospy.get_param("~team_speed_fraction", 0.65))
+        self.mode = "auto" if self.team and rospy.get_param("~team_start_auto", True) else "standby"
         self.route_stamp = rospy.Time()
         self.team_mode = None
         self.owner = ""
@@ -152,7 +153,7 @@ class RobotControl:
                 return
             target = PointStamped(header=path.header, point=path.poses[0].pose.position)
             self.goal.publish(target)
-            self.output(forward=0.65)
+            self.output(forward=self.team_speed)
 
     def expire(self):
         now = time.monotonic()

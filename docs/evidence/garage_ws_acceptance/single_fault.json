@@ -1,0 +1,101 @@
+[
+  {
+    "fault": "input_silence",
+    "mode": "manual",
+    "pre_speed_mps": 0.2250000238418579,
+    "stop_wall_s": 0.4715254889999869,
+    "braking_distance_m": 0.1827501691877842,
+    "hold_drift_m": 0.0,
+    "standby_odom_samples": 333,
+    "reconnect_first_twists": []
+  },
+  {
+    "fault": "disconnect",
+    "mode": "manual",
+    "pre_speed_mps": 0.42500004172325134,
+    "stop_wall_s": 0.008207697999978336,
+    "braking_distance_m": 0.002124994993209839,
+    "hold_drift_m": 0.0,
+    "standby_odom_samples": 241,
+    "reconnect_first_twists": [
+      {
+        "linear": 0,
+        "angular": 0
+      }
+    ]
+  },
+  {
+    "fault": "timeout",
+    "mode": "auto",
+    "pre_speed_mps": 0.12499997764825821,
+    "stop_wall_s": 0.45497815599992464,
+    "braking_distance_m": 0.04494028213261424,
+    "hold_drift_m": 0.0,
+    "standby_odom_samples": 336,
+    "reconnect_first_twists": [
+      {
+        "linear": 0,
+        "angular": 0
+      },
+      {
+        "linear": 0,
+        "angular": 0
+      }
+    ]
+  },
+  {
+    "fault": "wrong_sn",
+    "mode": "manual",
+    "pre_speed_mps": 0.2750000059604645,
+    "stop_wall_s": 0.00932628200007457,
+    "braking_distance_m": 0.0013750038748257664,
+    "hold_drift_m": 0.0,
+    "standby_odom_samples": 223,
+    "reconnect_first_twists": [
+      {
+        "linear": 0,
+        "angular": 0
+      }
+    ]
+  },
+  {
+    "fault": "negative_ack",
+    "mode": "auto",
+    "pre_speed_mps": 0.12499997764825821,
+    "stop_wall_s": 0.02310818199998721,
+    "braking_distance_m": 0.0018749925714706649,
+    "hold_drift_m": 0.0,
+    "standby_odom_samples": 253,
+    "reconnect_first_twists": [
+      {
+        "linear": 0,
+        "angular": 0
+      }
+    ]
+  },
+  {
+    "fault": "malformed",
+    "mode": "manual",
+    "pre_speed_mps": 0.17499998211860657,
+    "stop_wall_s": 0.008424157000035848,
+    "braking_distance_m": 0.0008749966551213024,
+    "hold_drift_m": 0.0,
+    "standby_odom_samples": 257,
+    "reconnect_first_twists": [
+      {
+        "linear": 0,
+        "angular": 0
+      }
+    ]
+  },
+  {
+    "fault": "cmd_vel_gap",
+    "mode": "auto",
+    "pre_speed_mps": 0.12499997764825821,
+    "stop_wall_s": 0.3023542640000869,
+    "braking_distance_m": 0.04784996636476863,
+    "hold_drift_m": 0.0,
+    "connection_retained": true,
+    "explicit_resume_mps": 0.07499998062849045
+  }
+]

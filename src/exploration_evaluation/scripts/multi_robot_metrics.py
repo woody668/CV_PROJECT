@@ -11,6 +11,7 @@ import json
 import math
 import os
 import threading
+import time
 
 import rospy
 from nav_msgs.msg import Odometry
@@ -52,10 +53,11 @@ class Metrics:
         self.status = {}
         self.status_events = 0
         self.finished = False
-        self.wait_seconds = {name: 0.0 for name in self.names}
+        self.wait_seconds = 0.0
         self.min_separation = None
         self.started_wall = datetime.datetime.now(datetime.timezone.utc)
         self.sim_start_time = rospy.Time.now().to_sec()
+        self.last_status_time = self.sim_start_time
         self.sample_count = 0
         self.finish_reason = "running"
         self.run_id = rospy.get_param("~run_id", "run-" + self.started_wall.strftime("%Y%m%dT%H%M%SZ"))
@@ -110,6 +112,45 @@ class Metrics:
         rospy.on_shutdown(self.finish)
         rospy.loginfo("M4 记录目录：%s", self.run_dir)
 
+    def release_from_standby(self):
+        from robot_control.srv import Control
+        deadline = time.monotonic() + 90
+        while time.monotonic() < deadline:
+            with self.lock:
+                if all(self.voxels.values()) and len(self.poses) == len(self.names):
+                    break
+            time.sleep(0.1)
+        else:
+            raise RuntimeError("起点缺少有效点云或里程计")
+        prefixes = ["/" + ns.strip("/") if ns else "" for ns in self.namespace_by_name.values()]
+        for prefix in prefixes:
+            rospy.wait_for_message(prefix + "/chassis/pose_speed", String, timeout=20)
+        if prefixes == [""]:
+            from geometry_msgs.msg import PointStamped
+            rospy.wait_for_message("/tare_waypoint", PointStamped, timeout=45)
+        with self.lock:
+            self.metadata["start_poses"] = dict(self.poses)
+            self.metadata["speed_settings"] = {
+                prefix or "/": {
+                    "max_speed_mps": rospy.get_param(prefix + "/pathFollower/maxSpeed"),
+                    "chassis_limit_mps": rospy.get_param(prefix + "/chassis_client/linear_limit"),
+                    "speed_fraction": rospy.get_param(prefix + "/manual_control/team_speed_fraction") if prefix else 1.0
+                } for prefix in prefixes
+            }
+            self.sim_start_time = self.last_status_time = rospy.get_time()
+            self.started_wall = datetime.datetime.now(datetime.timezone.utc)
+            self.metadata["started_at_utc"] = self.started_wall.isoformat()
+            self.distance = dict.fromkeys(self.names, 0.0)
+            self.wait_seconds = 0.0
+            self.status_events = 0
+            for cells in self.voxels.values():
+                cells.clear()
+        for prefix in prefixes:
+            command = rospy.ServiceProxy(prefix + "/robot_control/command", Control)
+            result = command("m4", "resume", 0, 0, 0, 0)
+            if not result.ok:
+                raise RuntimeError("启动探索失败 " + prefix + " " + result.error)
+
     def cloud_cb(self, message, name):
         stamp = message.header.stamp.to_sec()
         with self.lock:
@@ -141,8 +182,17 @@ class Metrics:
         except (TypeError, ValueError):
             return
         with self.lock:
+            self.accumulate_wait(rospy.get_time())
             self.status = value
             self.status_events += len(value.get("events", []))
+
+    def accumulate_wait(self, now):
+        elapsed = max(0.0, now - self.last_status_time)
+        for robot in self.status.get("robots", {}).values():
+            if str(robot.get("reason", "")).startswith("yield_to_"):
+                self.wait_seconds += elapsed
+        self.last_status_time = now
+        return self.wait_seconds
 
     def snapshot(self):
         with self.lock:
@@ -152,9 +202,7 @@ class Metrics:
             overlap = len(sets[0] & sets[1]) if len(sets) >= 2 else 0
             union_volume = len(union) * self.resolution ** 3
             total_distance = sum(self.distance.values())
-            waiting = sum(float(self.status.get("robots", {}).get(name, {}).get("waiting_sec", 0.0) or 0.0) for name in self.names)
-            robots = self.status.get("robots", {})
-            waiting += sum(1.0 for item in robots.values() if str(item.get("reason", "")).startswith("yield_to_")) / self.sample_hz
+            waiting = self.accumulate_wait(sim_time)
             return {
                 "elapsed_sim_time_sec": max(0.0, sim_time - self.sim_start_time),
                 "wall_elapsed_sec": (datetime.datetime.now(datetime.timezone.utc) - self.started_wall).total_seconds(),
@@ -207,6 +255,8 @@ class Metrics:
 def main():
     rospy.init_node("multi_robot_metrics")
     metrics = Metrics()
+    if rospy.get_param("~release_from_standby", False):
+        metrics.release_from_standby()
     rospy.Timer(rospy.Duration(1.0 / metrics.sample_hz), metrics.sample)
     rospy.spin()
 

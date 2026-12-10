@@ -1,18 +1,20 @@
 # Robot Autonomous Exploration
 
-本仓库用于计算机视觉课程期末项目：复现和分析 TARE 单机器人自主探索系统，并实现 Garage 双机器人隔离、共享地图、前沿任务分配和异常接手。M4 已有固定仿真时长和起点配对数据；当前正在统一局部规划速度并验证仿真清洁关闭。上游参考仓库作为并列依赖保留原始源码，课程功能、集成代码和文档集中在本仓库。
+本仓库用于计算机视觉课程期末项目：复现和分析 TARE 单机器人自主探索系统，并实现 Garage 双机器人隔离、共享地图、前沿任务分配和异常接手。单车与双车共用 Woosh 底盘客户端。M4 已完成三套起点的九轮 Garage 配对复测，并保存双车轨迹回放。上游参考仓库作为并列依赖保留原始源码，课程功能、集成代码和文档集中在本仓库。
 
 ## 文档
 
 - 环境搭建：docs/环境搭建.md
 - 仿真操作：docs/仿真操作教程.md
+- [底盘通信协议与实机验证清单](docs/WebSocket底盘通信.md)
 - [WebSocket 遥控](docs/WebSocket遥控.md)：Garage 中的 WASD 手动接管、待机与自主探索切换。
 - 自主探索评价：docs/评价方案.md（包含 Garage 基线批量运行命令）
-- 系统架构：docs/系统架构.md
+- [系统架构与双层 WebSocket 接口](docs/系统架构.md)
 - 源码导读：docs/源码导读.md
 - 实机部署接口：docs/实机部署接口分析.md
 - 协作约定：docs/协作约定.md
 - 多机器人协同探索设计：docs/多机器人协同探索设计.md
+- [Garage 目标导航与完整故障验收](docs/evidence/garage_ws_acceptance/README.md)
 - [M4 数据、配对分析与复测状态](docs/evidence/M4结果分析.md)
 - M1 双车隔离操作：docs/M1双车隔离操作.md
 - 双车共享地图、任务分配与接手演示见 [M2–M3 操作与验收](docs/双车协同探索操作.md)。
@@ -53,6 +55,7 @@ M1 双车隔离启动、分车控制与验收步骤见[双车操作说明](docs/
 
 ~~~bash
 catkin_make
+bash scripts/build_garage_lidar.sh
 source devel/setup.bash
 ~~~
 
@@ -74,4 +77,4 @@ scripts/sim.sh stop
 bash scripts/team_garage.sh cooperative headless
 ~~~
 
-选择 `nearest` 可运行 M2 基线，选择 `gui` 可显示 Gazebo 和双车 RViz。双车演示、验收结果和当前 M4 计划见[双车协同探索操作](docs/双车协同探索操作.md)。
+选择 `nearest` 可运行 M2 基线，选择 `gui` 可显示 Gazebo 和双车 RViz。双车演示、验收结果和配对评价见[双车协同探索操作](docs/双车协同探索操作.md)。
