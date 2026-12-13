@@ -1,5 +1,7 @@
 # 项目脚本
 
+- `record_real.py`：只读记录单车 ROS 话题，生成 rosbag、里程计与控制模式时间表。详见 [实机数据记录](../docs/实机数据记录.md)。
+
 - `sim.sh`：单车 Garage/其他上游场景的启动、停止、重启和状态查看；支持指定初始 x/y。
 - `garage_control.sh`：启动支持手动接管和恢复探索的 Garage 控制入口。
 - `team_garage.sh`：启动双车 `nearest` 或 `cooperative` 场景，可选 GUI/headless、起点和局部规划速度；默认速度保持原有 1.0 m/s。

@@ -7,6 +7,7 @@
 - 环境搭建：docs/环境搭建.md
 - 仿真操作：docs/仿真操作教程.md
 - [单车实机接入准备与底盘通信](docs/WebSocket底盘通信.md#单车实机接入准备)
+- [单车实机运行与数据记录](docs/实机数据记录.md)：部署位置、记录、查看与数据说明。
 - [底盘通信协议与实机验证清单](docs/WebSocket底盘通信.md)
 - [WebSocket 遥控](docs/WebSocket遥控.md)：Garage 中的 WASD 手动接管、待机与自主探索切换。
 - 自主探索评价：docs/评价方案.md（包含 Garage 基线批量运行命令）

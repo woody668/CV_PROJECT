@@ -37,6 +37,7 @@ class RobotControl:
         self.pending_resume = None
         self.joy = rospy.Publisher("joy", Joy, queue_size=1)
         self.goal = rospy.Publisher("selected_waypoint", PointStamped, queue_size=1)
+        self.mode_status = rospy.Publisher("robot_control/mode", String, queue_size=1, latch=True)
         rospy.Subscriber("state_estimation", Odometry, self.odometry, queue_size=1)
         if self.team:
             self.team_mode = rospy.Publisher("team/mode", String, queue_size=1, latch=True)
@@ -262,8 +263,10 @@ class RobotControl:
         last_mode_pub = 0.0
         while not rospy.is_shutdown():
             with self.cv:
-                if self.team and time.monotonic() - last_mode_pub > 0.2:
-                    self.team_mode.publish(self.mode)
+                if time.monotonic() - last_mode_pub > 0.2:
+                    self.mode_status.publish(self.mode)
+                    if self.team:
+                        self.team_mode.publish(self.mode)
                     last_mode_pub = time.monotonic()
                 self.expire()
                 if self.require_link:
