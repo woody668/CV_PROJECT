@@ -9,6 +9,7 @@
   <arg name="linear_limit" default="2.0"/><arg name="angular_limit" default="1.571"/>
   <arg name="start_auto" default="false"/>
   <arg name="local_inputs" default="false"/>
+  <arg name="max_speed" default="2.0"/>
   <group>
     <remap from="/cmd_vel" to="/chassis/applied"/>
     <include file="$(find vehicle_simulator)/launch/vehicle_simulator.launch">
@@ -27,6 +28,7 @@
     <remap from="/way_point" to="/selected_waypoint"/>
     <include file="$(find local_planner)/launch/local_planner.launch">
       <arg name="autonomyMode" value="false"/>
+      <arg name="maxSpeed" value="$(arg max_speed)"/>
       <arg name="goalX" value="$(arg x)"/><arg name="goalY" value="$(arg y)"/>
     </include>
   </group>

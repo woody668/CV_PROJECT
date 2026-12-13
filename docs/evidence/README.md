@@ -9,3 +9,5 @@
 - `m4_20261209_paired/`：60 秒仿真时长和起点配对复测。数据已完整记录；局部规划速度不匹配，双车关闭阶段也有异常，详见分析文档。
 
 - [Garage 导航与故障验收](garage_ws_acceptance/README.md)
+
+- [Garage 动态障碍验收](garage_dynamic_obstacle/README.md)：两轮单车动态障碍、点云和轨迹记录。

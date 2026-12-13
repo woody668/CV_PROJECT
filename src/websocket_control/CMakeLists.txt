@@ -7,6 +7,7 @@ catkin_package(CATKIN_DEPENDS rospy nav_msgs robot_control)
 catkin_install_python(PROGRAMS
   scripts/chassis_sim.py
   scripts/chassis_client.py
+  scripts/inspect_chassis.py
   scripts/websocket_server.py
   scripts/teleop_client.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION})

@@ -10,3 +10,5 @@
 - `run_garage_acceptance.sh` 在四个独立 Garage 世界验收单车与双车目标导航、通信故障停车、重连和队友接手。第一个参数指定新输出目录。
 
 脚本通过 `HOME` 定位 Linux 工作区，不保存本机账户或 Windows 磁盘路径。详细参数见各脚本帮助和 `docs/评价方案.md`。
+
+动态障碍验收使用 `run_garage_acceptance.sh 新输出目录 dynamic_nav`，场景与结果见 [动态障碍记录](../docs/evidence/garage_dynamic_obstacle/README.md)。

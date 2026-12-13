@@ -3,7 +3,7 @@
 set -eo pipefail
 course=$(cd "$(dirname "$0")/.." && pwd)
 cd "$course"
-out=${1:?用法：run_garage_acceptance.sh 新输出目录 [single_nav|dual_nav|single_fault|team_fault ...]}
+out=${1:?用法：run_garage_acceptance.sh 新输出目录 [dynamic_nav|single_nav|dual_nav|single_fault|team_fault ...]}
 shift
 mkdir -p "$out"
 out=$(realpath "$out")
@@ -30,6 +30,8 @@ trap stop_world EXIT
 trap 'exit 130' INT TERM
 for stage in "$@"; do
   case "$stage" in
+    dynamic_nav) launch=(websocket_control controlled_vehicle.launch max_speed:=0.8); ctrl=/chassis/pose_speed
+      probe=(src/multi_robot/test/dynamic_obstacle.py "$out/$stage.json");;
     single_nav) launch=(websocket_control controlled_vehicle.launch); ctrl=/chassis/pose_speed
       probe=(src/multi_robot/test/garage_detour.py "$out/$stage.json" --single);;
     dual_nav) launch=(multi_robot garage.launch); ctrl=/robot_2/chassis/pose_speed

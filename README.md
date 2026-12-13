@@ -6,6 +6,7 @@
 
 - 环境搭建：docs/环境搭建.md
 - 仿真操作：docs/仿真操作教程.md
+- [单车实机接入准备与底盘通信](docs/WebSocket底盘通信.md#单车实机接入准备)
 - [底盘通信协议与实机验证清单](docs/WebSocket底盘通信.md)
 - [WebSocket 遥控](docs/WebSocket遥控.md)：Garage 中的 WASD 手动接管、待机与自主探索切换。
 - 自主探索评价：docs/评价方案.md（包含 Garage 基线批量运行命令）
@@ -14,6 +15,7 @@
 - 实机部署接口：docs/实机部署接口分析.md
 - 协作约定：docs/协作约定.md
 - 多机器人协同探索设计：docs/多机器人协同探索设计.md
+- [Garage 动态障碍验收](docs/evidence/garage_dynamic_obstacle/README.md)
 - [Garage 目标导航与完整故障验收](docs/evidence/garage_ws_acceptance/README.md)
 - [M4 数据、配对分析与复测状态](docs/evidence/M4结果分析.md)
 - M1 双车隔离操作：docs/M1双车隔离操作.md

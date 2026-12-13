@@ -2,7 +2,7 @@
 
 ## 1. 目标
 
-课程控制层继续使用项目自己的模式和控制权接口，底盘速度统一经过官方 Woosh WebSocket 子集。Gazebo 中的模拟服务端与真实机器人服务端使用同一客户端入口，切换实机时只需要替换服务端地址并确认设备版本行为。
+课程控制层继续使用项目自己的模式和控制权接口，底盘速度统一经过官方 Woosh WebSocket 子集。Gazebo 中的模拟服务端与真实机器人服务端使用同一客户端入口。实机还需要接入并验证定位、点云、TF、底盘配置和现场行为。
 
 链路：
 
@@ -21,7 +21,7 @@ TARE / 人工遥控
 
 ## 2. 官方资料结论
 
-归档位置：`docs/websocket/upstream/`。
+归档位置：`docs/websocket/`。
 
 已阅读并归档：
 
@@ -96,30 +96,38 @@ source devel/setup.bash --extend
 bash scripts/garage_control.sh headless
 ```
 
-真实服务端替换：
+### 单车实机接入准备
+
+`real_robot.launch` 不启动 Gazebo 或仿真车辆，默认待机。底盘地址与限速须由使用者按设备信息提供。**真实定位、已配准点云、TF、时间同步和现场参数尚未验证，启动文件属于联调准备。**单纯修改 `garage_control.launch` 的底盘地址仍会启动仿真车辆，不能作为实机入口。
+
+先查询底盘反馈：
 
 ```bash
-roslaunch websocket_control garage_control.launch \
-  gui:=false chassis_simulate:=false \
-  chassis_url:=ws://机器人地址:端口/
+rosrun websocket_control inspect_chassis.py ws://机器人地址:端口/ --count 5
 ```
 
-双车：
+该工具只发送 `woosh.robot.PoseSpeed` 查询。输出的 `observed_poll_hz` 是本次主动查询频率，包含网络往返时间，并非底盘推送频率。官方资料里的机器人地址占位符需要替换成设备实际地址；本地模拟端和真实设备可能有不同的鉴权、控制模式及消息版本。
+
+真实雷达、定位及 TF 已由设备驱动发布，数据语义和速度参数已确认后，实机入口的参数形式如下（地址和数值请按设备替换）：
 
 ```bash
-roslaunch multi_robot explore.launch policy:=cooperative gui:=false
+roslaunch websocket_control real_robot.launch \
+  chassis_url:=ws://机器人地址:端口/ \
+  linear_limit:=线速度上限 angular_limit:=角速度上限 \
+  vehicle_length:=车长 vehicle_width:=车宽 \
+  sensor_offset_x:=雷达X偏移 sensor_offset_y:=雷达Y偏移 camera_offset_z:=相机Z偏移 \
+  odom_topic:=/实际里程计话题 registered_scan_topic:=/实际配准点云话题
 ```
 
-双车真实地址使用：
+外部输入包括 `nav_msgs/Odometry` 位姿速度、`sensor_msgs/PointCloud2` 已配准点云和 TF。话题重映射只改变名称，不执行坐标转换、点云配准、定位融合或时间同步。输入需要满足 ADEV 的 `map`、`sensor` 坐标约定，并由同一时间基准生成；ADEV 局部规划启动文件会发布 `sensor → vehicle` 和 `sensor → camera` 静态 TF，应按实际安装外参核对，并避免同一 TF 由多个节点重复发布。当前启动配置未对雷达消息中断实现独立停车联锁，实机运行前须完成感知失效保护验证。启动后 `sensorScanGeneration` 会从输入生成 `/state_estimation_at_scan` 和 `/sensor_scan`，用于探索。`PoseSpeed` 目前只发布到 `/chassis/pose_speed`，没有自动生成 ROS 里程计。实机运行应使用墙钟，确认 ROS master 的 `/use_sim_time` 为 `false`。
 
-```bash
-roslaunch multi_robot explore.launch policy:=cooperative \
-  chassis_simulate:=false \
-  robot_1_chassis_url:=ws://机器人一地址:端口/ \
-  robot_2_chassis_url:=ws://机器人二地址:端口/
-```
+此入口默认 `enable_tare:=false`；需要探索时可设置 `enable_tare:=true tare_scene:=场景配置名`。`garage` 为上游仿真场景配置，其覆盖范围和坐标不可直接当作实机场景参数。完成场景参数、机器人尺寸、雷达外参、定位质量和底盘行为核对后再进行现场探索。
 
-地址、鉴权、端口和额外握手必须以现场设备版本为准。
+双车命令 `roslaunch multi_robot explore.launch policy:=cooperative gui:=false` 用于 Garage 仿真。课程实机接入仅覆盖单车。
+
+### 本地检查结果
+
+本地使用回环模拟端核对过只读查询：3 次请求均为 `woosh.robot.PoseSpeed`，没有 `Twist` 请求。ROS 启动检查确认：实机入口默认待机、不启动 Gazebo；规划速度话题、底盘许可、可配置里程计和点云话题已连接。启用 TARE 后，配准点云、扫描时刻位姿和目标点话题均可连接。这里检查的是节点配置及通信关系，未连接真实底盘或实机传感器。
 
 ## 5. 操作
 

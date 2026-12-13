@@ -17,7 +17,7 @@
 
 速度取自 `/cmd_vel`，仅在 `robot_control` 宣告有效控制权租约时转发。待机、租约丢失、Twist 过期、断线和重连时输出零速；重连先发官方零速请求。默认仿真限速为 2 m/s 和 1.571 rad/s，属于仿真配置，不代表实机认证值。
 
-真实底盘可以设置 `chassis_simulate:=false` 并通过 `chassis_url` 指定服务地址。双车分别使用 `robot_1_chassis_url`、`robot_2_chassis_url`。底盘是否接受此 WebSocket 子集、是否支持零速停车、是否限制多客户端连接及是否需要鉴权，均需按实际设备版本确认。
+单车实机联调使用 `real_robot.launch`；该入口不启动 Gazebo，且要求显式配置底盘地址、限速、车体尺寸和传感器偏移。定位、点云、TF 与底盘行为仍需现场验证。仅在仿真启动文件中设置 `chassis_simulate:=false` 不会关闭 Gazebo。
 
 ## 验证
 
@@ -27,4 +27,4 @@
 python3 src/websocket_control/test/test_chassis_protocol.py -v
 ~~~
 
-Garage 仿真操作与协议字段见 `docs/WebSocket底盘通信.md`；官方原始资料和来源地址见 `docs/websocket/upstream/README.md`。
+Garage 仿真操作与协议字段见 `docs/WebSocket底盘通信.md`；官方原始资料见 `docs/websocket/`。
