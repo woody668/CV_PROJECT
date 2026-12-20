@@ -11,6 +11,10 @@ __pycache__/
 *.bag
 *.bag.active
 *.log
+woosh_*.json
+woosh_*.jsonl
+move_2m_*.jsonl
+robot_exploration_records/
 
 # Local-only configuration and credentials
 .env

@@ -1,0 +1,16 @@
+【用途】底盘直行约 2 米，直接测试 WOOSH 控制链。
+
+【运行前】
+
+1. 机器人前方至少有 3 米空地。
+2. 一名人员站在物理急停或暂停键旁边。
+3. 关闭 Leju Mobile 遥控和其他底盘控制程序。
+4. 先完成 04_一键只读查询，并确认 PoseSpeed 正常。
+5. 将命令中的“底盘语音播报的IP”替换成底盘加入笔记本热点后播报的真实 IP。
+
+【上层机本地终端执行】
+
+cd ~/projects/robot-exploration/CV_PROJECT
+python3 实机记录/scripts/move_2m_test.py --url ws://底盘语音播报的IP:5480/ --speed 0.05 --distance 2.0 --max-seconds 60 --output move_2m_$(date +%Y%m%d_%H%M%S).jsonl --confirm MOVE_2M
+
+速度为 0.05 m/s，最长运行 60 秒。脚本限制测试速度不超过 0.1 m/s。到达 2 米、超时、Ctrl+C 或网络异常时会尝试发送零速。该测试不经过 TARE 和避障规划。

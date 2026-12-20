@@ -1,0 +1,61 @@
+{
+  "lidar": {
+    "n": 120,
+    "frame": "livox_frame",
+    "hz": 10.001,
+    "wallHz": 9.998,
+    "maxgap_ms": 102.043,
+    "noninc": 0,
+    "seq_gaps": 0,
+    "median_age_s": 0.10271
+  },
+  "imu": {
+    "n": 2402,
+    "frame": "livox_frame",
+    "hz": 199.968,
+    "wallHz": 199.962,
+    "maxgap_ms": 6.515,
+    "noninc": 0,
+    "seq_gaps": 0,
+    "median_age_s": 0.00034
+  },
+  "topics": [
+    [
+      "/rosout",
+      "rosgraph_msgs/Log"
+    ],
+    [
+      "/livox/imu",
+      "sensor_msgs/Imu"
+    ],
+    [
+      "/livox/lidar",
+      "livox_ros_driver2/CustomMsg"
+    ]
+  ],
+  "points_mean": 19997.6,
+  "points_min": 19680.0,
+  "points_max": 20352.0,
+  "valid_fraction": 0.6114304549879319,
+  "median_range": 1.7631701827049255,
+  "median_span_ms": 100.351651,
+  "mean_imu": [
+    -0.03486111264157851,
+    0.017705849133010064,
+    -0.9974620264833118,
+    0.005492857839605096,
+    0.0011713355740875031,
+    -0.004848242544264321
+  ],
+  "std_imu": [
+    0.009196311206441227,
+    0.003129168645704038,
+    0.014002691769168497,
+    0.0035321266923180484,
+    0.005355538917953063,
+    0.0013322584370249876
+  ],
+  "accel_norm": 0.9982280744120177,
+  "gyro_mean_norm": 0.007419499312032359,
+  "nearest_imu_ms_p95": 2.856910228729248
+}

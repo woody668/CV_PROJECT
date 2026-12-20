@@ -1,0 +1,356 @@
+{
+  "publishers": {
+    "/tf": [
+      "/cv_static_preview",
+      "/sensorScanGeneration",
+      "/vehicleTransPublisher",
+      "/sensorTransPublisher",
+      "/laserMapping"
+    ],
+    "/state_estimation": [
+      "/cv_static_preview"
+    ],
+    "/registered_scan": [
+      "/cv_static_preview"
+    ],
+    "/rosout": [
+      "/terrainAnalysis",
+      "/sensorScanGeneration",
+      "/terrainAnalysisExt",
+      "/pathFollower",
+      "/localPlanner",
+      "/vehicleTransPublisher",
+      "/sensorTransPublisher",
+      "/sensor_coverage_planner/tare_planner_node",
+      "/livox_lidar_publisher",
+      "/laserMapping"
+    ],
+    "/state_estimation_at_scan": [
+      "/sensorScanGeneration"
+    ],
+    "/sensor_scan": [
+      "/sensorScanGeneration"
+    ],
+    "/terrain_map": [
+      "/terrainAnalysis"
+    ],
+    "/terrain_map_ext": [
+      "/terrainAnalysisExt"
+    ],
+    "/cv_preview/hypothetical_twist": [
+      "/pathFollower"
+    ],
+    "/cv_preview/vehicle_path": [
+      "/localPlanner"
+    ],
+    "/free_paths": [
+      "/localPlanner"
+    ],
+    "/sensor_coverage_planner/keypose_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/registered_scan_stack": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/registered_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/terrain_cloud_large": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/terrain_collision_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/terrain_ext_collision_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/viewpoint_vis_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/grid_world_vis_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/bspline_path_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/selected_viewpoint_vis_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/exploring_cell_vis_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/collision_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/lookahead_point_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/keypose_graph_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/viewpoint_in_collision_cloud_": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/pointcloud_manager_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/reordered_global_subspace_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/stacked_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/stacked_vertical_surface_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/coverage_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/diff_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/terrain_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/planner_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/squeezed_planner_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/uncovered_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/uncovered_frontier_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/frontier_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/filtered_frontier_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/occupied_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/free_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/unknown_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/rolling_occupancy_grid_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/rolling_frontier_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/rolling_filtered_frontier_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/rolled_in_occupancy_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/rolled_out_occupancy_cloud": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/pointcloud_manager_occupancy_cloud_": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/tare_visualizer/marker": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/tare_visualizer/local_path": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/tare_visualizer/exploring_subspaces": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/tare_visualizer/local_planning_horizon": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/tare_visualizer/uncovered_surface_points": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/tare_visualizer/viewpoint_candidates": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/tare_visualizer/viewpoints": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/keypose_graph_node_marker": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/keypose_graph_edge_marker": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/nogo_boundary_marker": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/grid_world_marker": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/global_path_full": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/global_path": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/old_global_path": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/to_nearest_global_subspace_path": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/local_path": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/exploration_path": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/cv_preview/target": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/exploration_finish": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/runtime_breakdown": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/runtime": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/momentum_activation_count": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/pointcloud_manager_neighbor_cells_origin": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/cloud_registered": [
+      "/laserMapping"
+    ],
+    "/cloud_registered_body": [
+      "/laserMapping"
+    ],
+    "/cloud_effected": [
+      "/laserMapping"
+    ],
+    "/Laser_map": [
+      "/laserMapping"
+    ],
+    "/Odometry": [
+      "/laserMapping"
+    ],
+    "/cv_preview/fastlio_trace": [
+      "/laserMapping"
+    ],
+    "/livox/imu": [
+      "/livox_lidar_publisher"
+    ],
+    "/livox/lidar": [
+      "/livox_lidar_publisher"
+    ]
+  },
+  "subscribers": {
+    "/terrain_map": [
+      "/cv_static_preview",
+      "/terrainAnalysisExt",
+      "/localPlanner",
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/terrain_map_ext": [
+      "/cv_static_preview",
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/state_estimation_at_scan": [
+      "/cv_static_preview",
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/local_path": [
+      "/cv_static_preview"
+    ],
+    "/sensor_coverage_planner/global_path": [
+      "/cv_static_preview"
+    ],
+    "/cv_preview/target": [
+      "/cv_static_preview",
+      "/localPlanner"
+    ],
+    "/cv_preview/vehicle_path": [
+      "/cv_static_preview",
+      "/pathFollower"
+    ],
+    "/cv_preview/hypothetical_twist": [
+      "/cv_static_preview"
+    ],
+    "/state_estimation": [
+      "/sensorScanGeneration",
+      "/terrainAnalysisExt",
+      "/terrainAnalysis",
+      "/pathFollower",
+      "/localPlanner"
+    ],
+    "/registered_scan": [
+      "/sensorScanGeneration",
+      "/terrainAnalysisExt",
+      "/terrainAnalysis",
+      "/localPlanner",
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/joy": [
+      "/terrainAnalysisExt",
+      "/terrainAnalysis",
+      "/pathFollower",
+      "/localPlanner",
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/cloud_clearing": [
+      "/terrainAnalysisExt"
+    ],
+    "/map_clearing": [
+      "/terrainAnalysis"
+    ],
+    "/speed": [
+      "/pathFollower",
+      "/localPlanner"
+    ],
+    "/stop": [
+      "/pathFollower"
+    ],
+    "/navigation_boundary": [
+      "/localPlanner",
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/added_obstacles": [
+      "/localPlanner"
+    ],
+    "/check_obstacle": [
+      "/localPlanner"
+    ],
+    "/start_exploration": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/coverage_boundary": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/sensor_coverage_planner/nogo_boundary": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/reset_waypoint": [
+      "/sensor_coverage_planner/tare_planner_node"
+    ],
+    "/livox/imu": [
+      "/cv_static_preview",
+      "/laserMapping"
+    ],
+    "/Odometry": [
+      "/cv_static_preview"
+    ],
+    "/cloud_registered": [
+      "/cv_static_preview"
+    ],
+    "/livox/lidar": [
+      "/laserMapping"
+    ]
+  }
+}

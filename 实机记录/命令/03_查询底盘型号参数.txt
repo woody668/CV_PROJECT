@@ -1,0 +1,24 @@
+【用途】通过官方 Woosh 只读接口查询底盘型号、尺寸、轮廓、模式、网络、硬件状态和位姿速度。
+
+先让底盘通过 Leju Mobile 的“设置 → WiFi”加入笔记本热点，记录底盘语音播报的 IP。端口使用学长确认的 `5480`。
+
+【上层机本地终端执行】
+
+cd ~/projects/robot-exploration/CV_PROJECT
+python3 实机记录/scripts/query_woosh_info.py --url ws://底盘语音播报的IP:5480/ --output woosh_info.json
+
+例如底盘播报 `192.168.137.80`：
+
+cd ~/projects/robot-exploration/CV_PROJECT
+python3 实机记录/scripts/query_woosh_info.py --url ws://192.168.137.80:5480/ --output woosh_info.json
+
+【最有价值的返回】
+
+RobotInfo / General：型号、名义长宽高、载重、版本。
+Model：底盘轮廓点，可计算实际平面外接范围。
+Mode：当前手动/自动控制模式。
+Network：设备网络信息。
+HardwareState：电机、雷达、急停等硬件状态。
+PoseSpeed：当前位置和底盘反馈。
+
+这个脚本只查询信息，不发送 Twist、任务或模式切换命令。

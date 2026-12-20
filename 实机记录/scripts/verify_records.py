@@ -1,0 +1,103 @@
+"""仅在本地读取 2026-12-20 的归档数据；不连接 ROS 或设备。"""
+
+import csv
+import json
+from collections import Counter
+from itertools import groupby
+from pathlib import Path
+
+import numpy as np
+
+
+ROOT = Path(__file__).resolve().parents[1] / "records"
+
+
+def read(path):
+    return json.loads(path.read_bytes())
+
+
+def check(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def sensors():
+    mid = read(ROOT / "MID360_静态_20261220_150848/summary.json")
+    for topic in ("lidar", "imu"):
+        s = mid[topic]
+        check(s["seq_gaps"] == s["noninc"] == 0, topic + " 时序异常")
+        print(f"MID-360 {topic}: {s['n']} 条，{s['hz']} Hz")
+
+    folder = ROOT / "FASTLIO_静态_20261220_1517"
+    s = read(folder / "summary.json")
+    drift = np.genfromtxt(folder / "drift.csv", delimiter=",", names=True)
+    with (folder / "voxels.csv").open(encoding="utf-8") as f:
+        voxels = sum(1 for _ in csv.DictReader(f))
+    check(len(drift) == s["common_stamps"] == s["odom"]["n"] == s["registered"]["n"],
+          "FAST-LIO 配对数不一致")
+    check(voxels == s["plotted_voxels"], "体素数不一致")
+    xyz = np.column_stack([drift[key] for key in ("dx_mm", "dy_mm", "dz_mm")])
+    offsets = np.linalg.norm(xyz, axis=1)
+    horizontal = np.linalg.norm(xyz[-1, :2])
+    np.testing.assert_allclose(offsets, drift["offset_mm"], atol=2e-6)
+    np.testing.assert_allclose(
+        [horizontal, offsets[-1], offsets.max(), drift["rotation_deg"].max()],
+        [s["end_xy_mm"], s["end_mm"], s["max_mm"], s["max_angle_deg"]], atol=2e-6,
+    )
+    print(f"FAST-LIO: {len(drift)} 对，{voxels} 个体素，末帧水平 {horizontal:.2f} mm，"
+          f"末帧 / 最大三维偏移 {offsets[-1]:.2f} / {offsets.max():.2f} mm")
+
+
+def nonzero(row):
+    return bool(row["tip"] and np.linalg.norm(row["tip"][:2]) > 0.01)
+
+
+def plan(case):
+    folder = ROOT / "规划_20261220" / case
+    s = read(folder / "summary.json")
+    graph = read(folder / "graph.json")
+    paths = read(folder / "paths.json")
+    control = {"/cmd_vel", "/base_cmd_vel", "/chassis/permit"}
+    for side in ("publishers", "subscribers"):
+        check(control.isdisjoint(graph[side]), case + " 发现控制话题")
+    check(graph["subscribers"]["/cv_preview/hypothetical_twist"] == ["/cv_static_preview"],
+          case + " 假设速度订阅者异常")
+    check(len(paths) == s["counts"]["adev"], case + " 路径数量不一致")
+    total = sum(map(nonzero, paths))
+    check(total == s["path_nonzero"], case + " 非零末端计数不一致")
+    for name in ("terrain", "ext"):
+        h = np.load(folder / (name + ".npy"), allow_pickle=False)[:, 3]
+        stats = s[name]
+        check((len(h), (h > 0.15).sum(), (h <= 0.10).sum()) ==
+              (stats["total"], stats["gt_015"], stats["le_010"]), case + " 地形统计不一致")
+    print(f"{case}: 输入 {s['counts']['input']}，全部路径中末端超过 1 cm {total}/{len(paths)}")
+    if "gate" not in s:
+        return
+
+    targets = read(folder / "targets.json")
+    reasons = Counter(t["reason"] for t in targets)
+    check(reasons == s["gate"] and reasons["accepted"] == s["counts"]["target"],
+          case + " 目标统计不一致")
+    initial = [t for t in targets if t["point"] == [12, 0, 0]]
+    check(all(t["reason"] != "accepted" for t in initial), case + " 初始化目标被放行")
+    ready = [p for p in paths if p["target"] and p["tare_n"] > 1]
+    zeros = [p for p in ready if not nonzero(p)]
+    check(all(p["n"] == 1 and p["tip"] == [0, 0, 0] for p in zeros), case + " 存在其他短路径")
+    runs = [len(list(group)) for ok, group in groupby(ready, nonzero) if not ok]
+    hits = len(ready) - len(zeros)
+    print(f"  拦截 {len(initial)} 个 12 m 目标，放行 {reasons['accepted']} 个目标；"
+          f"就绪后 {hits}/{len(ready)} ({hits/len(ready):.2%}) 有路径，"
+          f"仅原点 {len(zeros)} 次，分 {len(runs)} 段，最长 {max(runs, default=0)} 次")
+    pair = s["pair"]
+    route = np.array(pair["adev"][1])[:, :2]
+    length = np.linalg.norm(np.diff(route, axis=0), axis=1).sum()
+    dist = np.linalg.norm(np.array(pair["target"][:2]) - pair["pose"][:2])
+    print(f"  就绪后不同目标 {len(set(tuple(p['target']) for p in ready))} 个；"
+          f"快照路径 {length:.4f} m，目标距离 {dist:.4f} m，末帧点数 {paths[-1]['n']}")
+
+
+if __name__ == "__main__":
+    sensors()
+    for case in ("replay02", "live01", "replay03", "live02"):
+        plan(case)
+    print("归档复核通过：传感器摘要、漂移、路径、地形、目标与 ROS 图快照。")

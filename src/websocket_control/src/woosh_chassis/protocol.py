@@ -24,8 +24,9 @@ def number(value):
 def pose_speed(body):
     for key in ("x", "y", "theta"):
         number(body["pose"][key])
-    for key in ("linear", "angular"):
-        number(body["twist"][key])
+    if body.get("twist") is not None:
+        for key in ("linear", "angular"):
+            number(body["twist"][key])
     return body
 
 

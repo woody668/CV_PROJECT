@@ -1,0 +1,15 @@
+【用途】正确接入后，一次性查询型号、尺寸、车体轮廓、模式、硬件状态、网络和 PoseSpeed。
+
+把“底盘IP”替换成 Leju Mobile 语音播报的真实 IP：
+
+cd ~/projects/robot-exploration/CV_PROJECT
+bash 实机记录/scripts/woosh_readonly_suite.sh 底盘IP 5480
+
+例如：
+
+cd ~/projects/robot-exploration/CV_PROJECT
+bash 实机记录/scripts/woosh_readonly_suite.sh 192.168.137.80 5480
+
+这一步只读，不会让底盘运动。结果保存在：
+
+~/woosh_readonly_时间/

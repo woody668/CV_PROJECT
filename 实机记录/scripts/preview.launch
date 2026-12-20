@@ -1,0 +1,25 @@
+<launch>
+  <!-- 只在专用 Master 上运行。速度输出仅供统计，禁止连接底盘。 -->
+  <arg name="height" default="1.66"/>
+  <remap from="/cmd_vel" to="/cv_preview/hypothetical_twist"/>
+  <remap from="/path" to="/cv_preview/vehicle_path"/>
+  <remap from="/way_point" to="/cv_preview/target"/>
+  <include file="$(find terrain_analysis)/launch/terrain_analysis.launch"/>
+  <include file="$(find terrain_analysis_ext)/launch/terrain_analysis_ext.launch"/>
+  <include file="$(find sensor_scan_generation)/launch/sensor_scan_generation.launch"/>
+  <include file="$(find local_planner)/launch/local_planner.launch">
+    <arg name="autonomyMode" value="true"/>
+    <arg name="maxSpeed" value="0.2"/>
+    <arg name="autonomySpeed" value="0.2"/>
+  </include>
+  <param name="/terrainAnalysis/vehicleHeight" value="1.9" type="double"/>
+  <param name="/terrainAnalysisExt/vehicleHeight" value="1.9" type="double"/>
+  <param name="/terrainAnalysisExt/terrainUnderVehicle" value="-$(arg height)" type="double"/>
+  <node name="tare_planner_node" ns="sensor_coverage_planner" pkg="tare_planner" type="tare_planner_node" required="true" output="screen">
+    <rosparam command="load" file="$(find tare_planner)/config/indoor.yaml"/>
+    <param name="kViewPointHeightFromTerrain" value="$(arg height)" type="double"/>
+    <param name="kExtendWayPoint" value="false" type="bool"/>
+    <param name="kLookAheadDistance" value="2.0" type="double"/>
+    <param name="pub_waypoint_topic_" value="/cv_preview/raw_target"/>
+  </node>
+</launch>
