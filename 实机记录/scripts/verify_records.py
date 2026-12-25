@@ -1,15 +1,18 @@
-"""仅在本地读取 2026-12-20 的归档数据；不连接 ROS 或设备。"""
+"""本地复核历史传感器、规划与碰撞记录，不连接 ROS 或设备。"""
 
 import csv
 import json
+import math
 from collections import Counter
 from itertools import groupby
 from pathlib import Path
 
 import numpy as np
 
+from trial_heading import ChassisHeading, MAX_DIRECTION_ERROR, wrap
 
 ROOT = Path(__file__).resolve().parents[1] / "records"
+INCIDENT = ROOT / "碰撞复盘_20261224_202746/telemetry.json"
 
 
 def read(path):
@@ -96,8 +99,52 @@ def plan(case):
           f"快照路径 {length:.4f} m，目标距离 {dist:.4f} m，末帧点数 {paths[-1]['n']}")
 
 
+def first_direction_alert(data, sensor_x):
+    """以片段首帧对齐。只用当时已收到的底盘反馈，不借用下一帧数据。"""
+    heading = ChassisHeading(sensor_x)
+    feedback = iter(data["fb"])
+    current = next(feedback, None)
+    for sample in data["samples"]:
+        t = sample[0]
+        while current is not None and current[0] <= t:
+            stamp, speed, rate, theta = current
+            heading.feedback(stamp, theta, speed, rate)
+            current = next(feedback, None)
+        chassis = heading.at(t)
+        if chassis is None:
+            continue
+        theta, _, _, position = chassis
+        _, _, error = heading.update(sample[9:12], theta, position)
+        if error is not None and abs(error) > MAX_DIRECTION_ERROR:
+            return t, math.degrees(error)
+    raise ValueError("碰撞片段中没有发现行驶方向异常")
+
+
+def incident():
+    data = read(INCIDENT)
+    samples = data["samples"]
+    last = max(i for i, path in enumerate(data["path"]) if path[1] > 1)
+    stamp, _, x, y = data["path"][last]
+    lost = data["path"][last + 1][0]
+    before = max(row for row in samples if row[0] <= stamp)
+    after = next(row for row in samples if row[0] >= lost)
+    path = before[11] + math.atan2(y, x)
+    motion = math.atan2(after[10] - before[10], after[9] - before[9])
+    delta = abs(math.degrees(wrap(motion - path)))
+    zero = next(t for t, v, w in data["cmd"] if t >= lost and v == w == 0)
+    still = next(t for t, v, *_ in data["fb"] if t >= zero and v == 0)
+    alert, error = first_direction_alert(data, .17)
+    check(alert < stamp, "方向异常未能在最后一条有效路径前识别")
+    print(f"碰撞片段：{len(samples)} 帧，最后一条多点路径与雷达位移相差 {delta:.1f}°，"
+          f"墙距 {before[1]*100:.1f} → {after[1]*100:.1f} cm。")
+    print(f"单点路径 {lost:.3f} s，规划零速 {zero:.3f} s，底盘首次反馈线速度为零 {still:.3f} s。")
+    print(f"按片段首帧对齐、前置 0.17 m 复算：{alert:.3f} s 识别方向偏差 {error:.1f}°。")
+
+
 if __name__ == "__main__":
     sensors()
     for case in ("replay02", "live01", "replay03", "live02"):
         plan(case)
-    print("归档复核通过：传感器摘要、漂移、路径、地形、目标与 ROS 图快照。")
+    if INCIDENT.is_file():
+        incident()
+    print("归档复核通过。")

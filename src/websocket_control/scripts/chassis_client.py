@@ -8,7 +8,7 @@ import uuid
 import rospy
 import websockets
 from geometry_msgs.msg import TwistStamped
-from std_msgs.msg import String
+from std_msgs.msg import Int8, String
 
 from woosh_chassis.protocol import Client, number
 
@@ -23,10 +23,20 @@ class ChassisBridge:
         self.command = None
         self.permit = ("", 0)
         self.enabled_since = 0
+        stop_topic = rospy.get_param("~stop_topic", "")
+        self.stopped = bool(stop_topic)
         self.link = rospy.Publisher("chassis/session", String, queue_size=1, latch=True)
         self.feedback = rospy.Publisher("chassis/pose_speed", String, queue_size=1)
         rospy.Subscriber("cmd_vel", TwistStamped, self.velocity, queue_size=1)
         rospy.Subscriber("chassis/permit", String, self.permission, queue_size=1)
+        if stop_topic:
+            rospy.Subscriber(stop_topic, Int8, self.brake, queue_size=1)
+
+    def brake(self, msg):
+        # 与 ADEV 共用停车信号。解除停车后只接受新指令，不能复用停车前的速度。
+        if self.stopped and not msg.data:
+            self.enabled_since = time.monotonic()
+        self.stopped = bool(msg.data)
 
     def velocity(self, msg):
         self.command = (time.monotonic(), msg)
@@ -40,7 +50,7 @@ class ChassisBridge:
     def speed(self, session):
         now = time.monotonic()
         command = self.command
-        if self.permit[0] != session or now - self.permit[1] > 0.4 or not command:
+        if self.stopped or self.permit[0] != session or now - self.permit[1] > 0.4 or not command:
             return 0.0, 0.0
         received, msg = command
         age = (rospy.Time.now() - msg.header.stamp).to_sec()

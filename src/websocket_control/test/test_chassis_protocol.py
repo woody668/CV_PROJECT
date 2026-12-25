@@ -26,6 +26,9 @@ class Plant:
 
 class TestProtocol(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
+        # 与实际节点使用相同的事件循环模式。调试模式在 WSL 挂载盘逐帧读取
+        # 源码堆栈，会在握手阶段就耗尽本测试设置的 80 ms 应答时限。
+        asyncio.get_running_loop().set_debug(False)
         self.plant = Plant()
         self.sim = Simulator(self.plant, 2, 1.57, ttl=0.1)
         self.watchdog = asyncio.create_task(self.sim.watchdog())

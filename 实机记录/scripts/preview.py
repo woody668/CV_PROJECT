@@ -4,15 +4,13 @@ import os, sys, json, time, signal, subprocess, xmlrpc.client, socket
 from pathlib import Path
 from collections import Counter, deque
 import numpy as np
-from scipy.spatial.transform import Rotation
 import rospy
 import message_filters
 from nav_msgs.msg import Odometry, Path as Route
 from geometry_msgs.msg import PointStamped, TwistStamped
-from sensor_msgs.msg import Imu, PointCloud2, PointField
-from std_msgs.msg import Header
+from sensor_msgs.msg import Imu, PointCloud2
 from tf2_msgs.msg import TFMessage
-from geometry_msgs.msg import TransformStamped
+from aligned_scan import aligned, level, quaternion_matrix, vec, xyz
 
 mode, case, workspace = sys.argv[1:]
 assert mode in ("replay", "live") and Path(case).name == case
@@ -49,46 +47,6 @@ def check_graph():
     if any(n != "/cv_static_preview" for n in listeners):
         raise RuntimeError("unexpected preview subscriber")
     return {"publishers": dict(pub), "subscribers": dict(sub)}
-
-
-def level(acc):
-    up = np.array(acc, dtype=float)
-    up /= np.linalg.norm(up)
-    y = np.cross(up, [1.0, 0.0, 0.0])
-    y /= np.linalg.norm(y)
-    return np.array([np.cross(y, up), y, up])
-
-
-def xyz(m, intensity=False):
-    fields = {f.name: f.offset for f in m.fields}
-    return np.column_stack(
-        [
-            np.ndarray(m.width * m.height, "<f4", m.data, fields[k], (m.point_step,))
-            for k in (["x", "y", "z", "intensity"] if intensity else ["x", "y", "z"])
-        ]
-    )
-
-
-def vec(p):
-    return [p.x, p.y, p.z]
-
-
-def points(h, pts):
-    fields = [
-        PointField(k, i * 4, PointField.FLOAT32, 1)
-        for i, k in enumerate(("x", "y", "z", "intensity"))
-    ]
-    return PointCloud2(
-        header=h,
-        height=1,
-        width=len(pts),
-        fields=fields,
-        is_bigendian=False,
-        point_step=16,
-        row_step=len(pts) * 16,
-        data=np.column_stack((pts, np.zeros(len(pts)))).astype("<f4").tobytes(),
-        is_dense=True,
-    )
 
 
 counts = Counter()
@@ -158,21 +116,11 @@ def record(m, key):
 
 
 def publish(t, pos, q, cloud):
-    M = cache["basis"]
-    p = M @ pos
-    rot = Rotation.from_matrix(M @ Rotation.from_quat(q).as_matrix() @ cache["mount"].T)
-    lastpose[:] = [float(p[0]), float(p[1]), float(rot.as_euler("xyz")[2])]
-    h = Header(stamp=t, frame_id="map")
-    msg = Odometry(header=h, child_frame_id="sensor")
-    msg.pose.pose.position.x, msg.pose.pose.position.y, msg.pose.pose.position.z = p
-    r = msg.pose.pose.orientation
-    r.x, r.y, r.z, r.w = rot.as_quat()
-    tr = TransformStamped(header=h, child_frame_id="sensor")
-    tr.transform.translation.x, tr.transform.translation.y, tr.transform.translation.z = p
-    tr.transform.rotation = r
-    tf_pub.publish(TFMessage([tr]))
+    pose, transform, msg, scan = aligned(t, pos, q, cloud, cache["basis"], cache["mount"])
+    lastpose[:] = pose
+    tf_pub.publish(transform)
     od_pub.publish(msg)
-    pc_pub.publish(points(h, cloud @ M.T))
+    pc_pub.publish(scan)
     counts["input"] += 1
     cache["last_input"] = time.monotonic()
 
@@ -185,7 +133,7 @@ def live_pair(o, m):
     if "basis" not in cache:
         g = np.mean(list(accels), axis=0)
         cache["mount"] = level(g)
-        cache["basis"] = level(Rotation.from_quat(q).apply(g))
+        cache["basis"] = level(quaternion_matrix(q) @ g)
     publish(o.header.stamp, np.array(vec(o.pose.pose.position)), q, xyz(m))
 
 
@@ -298,7 +246,7 @@ try:
         pack = np.load(trial / "samples.npz")
         o = pack["odom"]
         g = np.array(json.load(open(trial / "report.json"))["mean_accel"])
-        cache["basis"] = level(Rotation.from_quat(o[:, 5:9]).apply(g).mean(0))
+        cache["basis"] = level(np.mean([quaternion_matrix(q) @ g for q in o[:, 5:9]], axis=0))
         cache["mount"] = level(g)
         scans = np.split(pack["cloud"], np.cumsum(pack["counts"])[:-1])
         # 延迟首帧，复现雷达初始化时序，验证初始目标被拦截。

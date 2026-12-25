@@ -1,0 +1,456 @@
+{
+  "description": "时间为仿真秒，max_scan_wall_gap_s 为本地单调时钟秒。路程按模拟底盘反馈积分。小数保留至多六位。",
+  "config": {
+    "linear_limit_m_s": 0.1,
+    "initial_head_deg": 15,
+    "head_amplitude_rad": 0.6,
+    "head_frequency_rad_s": 0.8,
+    "head_lever_m": 0.08,
+    "sensor_offset_x_m": 0.17,
+    "sensor_height_m": 1.66,
+    "body_cells": 608,
+    "wall_distance_m": 0.696
+  },
+  "before_pause_fix": {
+    "run": "trial_garage_20261225_094929_13",
+    "reason": "控制器退出自主模式：standby",
+    "stopped": true,
+    "duration_s": 2.138,
+    "first_motion_s": 0.241,
+    "longest_still_s": 0.241,
+    "distance_m": 0.117475,
+    "linear_s": 1.228,
+    "turning_s": 1.582,
+    "turned_rad": 0.721599,
+    "peak_yaw_rate": 0.5,
+    "peak_speed": 0.1,
+    "peak_heading_error_deg": 1.145914,
+    "peak_position_error_m": 0.00205,
+    "initial_head_deg": 15,
+    "head_lever_m": 0.08,
+    "profile": "returns",
+    "max_feedback_gap_s": 0.082,
+    "obstructed_scans": 5,
+    "startup_hold": true,
+    "moved_before_auto": false,
+    "wall_at_s": null,
+    "wall_speed_m_s": null,
+    "wall_to_still_s": null,
+    "paths": 10,
+    "single_points": 0,
+    "brake_events": [
+      [
+        0,
+        2
+      ],
+      [
+        0.097,
+        0
+      ],
+      [
+        2.131,
+        2
+      ]
+    ],
+    "angular_limit": 0.5,
+    "start_y": -1.5,
+    "passed": false
+  },
+  "paired": [
+    {
+      "run": "trial_garage_20261225_095634_4395",
+      "reason": "达到时限",
+      "stopped": true,
+      "duration_s": 30.01,
+      "first_motion_s": 0.186,
+      "longest_still_s": 0.186,
+      "distance_m": 2.9045,
+      "linear_s": 29.105,
+      "turning_s": 3.914,
+      "turned_rad": 1.079864,
+      "peak_yaw_rate": 0.3,
+      "peak_speed": 0.1,
+      "peak_heading_error_deg": 0.257832,
+      "peak_position_error_m": 0.0005,
+      "initial_head_deg": 15,
+      "head_lever_m": 0.08,
+      "profile": "returns",
+      "max_feedback_gap_s": 0.087,
+      "obstructed_scans": 5,
+      "startup_hold": true,
+      "max_scan_wall_gap_s": 0.362882,
+      "gap_pause": false,
+      "gap_resume": false,
+      "moved_before_auto": false,
+      "wall_at_s": null,
+      "wall_speed_m_s": null,
+      "wall_to_still_s": null,
+      "paths": 150,
+      "single_points": 0,
+      "brake_events": [
+        [
+          0,
+          2
+        ],
+        [
+          0.102,
+          0
+        ],
+        [
+          30.01,
+          2
+        ]
+      ],
+      "angular_limit": 0.3,
+      "start_y": -1.5,
+      "passed": true
+    },
+    {
+      "run": "trial_garage_20261225_095539_3776",
+      "reason": "达到时限",
+      "stopped": true,
+      "duration_s": 30.004,
+      "first_motion_s": 0.13,
+      "longest_still_s": 0.13,
+      "distance_m": 2.8927,
+      "linear_s": 29.838,
+      "turning_s": 2.62,
+      "turned_rad": 1.096048,
+      "peak_yaw_rate": 0.5,
+      "peak_speed": 0.1,
+      "peak_heading_error_deg": 0.143239,
+      "peak_position_error_m": 0.0002,
+      "initial_head_deg": 15,
+      "head_lever_m": 0.08,
+      "profile": "returns",
+      "max_feedback_gap_s": 0.051,
+      "obstructed_scans": 5,
+      "startup_hold": true,
+      "max_scan_wall_gap_s": 0.290265,
+      "gap_pause": false,
+      "gap_resume": false,
+      "moved_before_auto": false,
+      "wall_at_s": null,
+      "wall_speed_m_s": null,
+      "wall_to_still_s": null,
+      "paths": 150,
+      "single_points": 0,
+      "brake_events": [
+        [
+          0,
+          2
+        ],
+        [
+          0.085,
+          0
+        ],
+        [
+          30.005,
+          2
+        ]
+      ],
+      "angular_limit": 0.5,
+      "start_y": -1.5,
+      "passed": true
+    },
+    {
+      "run": "trial_garage_20261225_095904_5596",
+      "reason": "达到时限",
+      "stopped": true,
+      "duration_s": 60.01,
+      "first_motion_s": 0.17,
+      "longest_still_s": 0.17,
+      "distance_m": 5.7857,
+      "linear_s": 57.876,
+      "turning_s": 5.61,
+      "turned_rad": 1.567932,
+      "peak_yaw_rate": 0.3,
+      "peak_speed": 0.1,
+      "peak_heading_error_deg": 0.687554,
+      "peak_position_error_m": 0.00096,
+      "initial_head_deg": 15,
+      "head_lever_m": 0.08,
+      "profile": "returns",
+      "max_feedback_gap_s": 0.1,
+      "obstructed_scans": 5,
+      "startup_hold": true,
+      "max_scan_wall_gap_s": 0.449208,
+      "gap_pause": false,
+      "gap_resume": false,
+      "moved_before_auto": false,
+      "wall_at_s": null,
+      "wall_speed_m_s": null,
+      "wall_to_still_s": null,
+      "paths": 300,
+      "single_points": 0,
+      "brake_events": [
+        [
+          0,
+          2
+        ],
+        [
+          0.084,
+          0
+        ],
+        [
+          60.01,
+          2
+        ]
+      ],
+      "angular_limit": 0.3,
+      "start_y": -1.25,
+      "passed": true
+    },
+    {
+      "run": "trial_garage_20261225_095739_4996",
+      "reason": "达到时限",
+      "stopped": true,
+      "duration_s": 60.017,
+      "first_motion_s": 0.145,
+      "longest_still_s": 0.145,
+      "distance_m": 5.86965,
+      "linear_s": 58.749,
+      "turning_s": 4.26,
+      "turned_rad": 1.793099,
+      "peak_yaw_rate": 0.5,
+      "peak_speed": 0.1,
+      "peak_heading_error_deg": 0.14324,
+      "peak_position_error_m": 0.0002,
+      "initial_head_deg": 15,
+      "head_lever_m": 0.08,
+      "profile": "returns",
+      "max_feedback_gap_s": 0.05,
+      "obstructed_scans": 5,
+      "startup_hold": true,
+      "max_scan_wall_gap_s": 0.291443,
+      "gap_pause": false,
+      "gap_resume": false,
+      "moved_before_auto": false,
+      "wall_at_s": null,
+      "wall_speed_m_s": null,
+      "wall_to_still_s": null,
+      "paths": 300,
+      "single_points": 0,
+      "brake_events": [
+        [
+          0,
+          2
+        ],
+        [
+          0.091,
+          0
+        ],
+        [
+          60.018,
+          2
+        ]
+      ],
+      "angular_limit": 0.5,
+      "start_y": -1.25,
+      "passed": true
+    }
+  ],
+  "gap": {
+    "run": "trial_garage_20261225_095445_3173",
+    "reason": "达到时限",
+    "stopped": true,
+    "duration_s": 30.017,
+    "first_motion_s": 0.13,
+    "longest_still_s": 0.998,
+    "distance_m": 2.76965,
+    "linear_s": 27.784,
+    "turning_s": 2.598,
+    "turned_rad": 1.090623,
+    "peak_yaw_rate": 0.5,
+    "peak_speed": 0.1,
+    "peak_heading_error_deg": 0.14324,
+    "peak_position_error_m": 0.0002,
+    "initial_head_deg": 15,
+    "head_lever_m": 0.08,
+    "profile": "gap",
+    "max_feedback_gap_s": 0.056,
+    "obstructed_scans": 5,
+    "startup_hold": true,
+    "max_scan_wall_gap_s": 0.721218,
+    "gap_pause": true,
+    "gap_resume": true,
+    "moved_before_auto": false,
+    "wall_at_s": null,
+    "wall_speed_m_s": null,
+    "wall_to_still_s": null,
+    "paths": 148,
+    "single_points": 0,
+    "brake_events": [
+      [
+        0,
+        2
+      ],
+      [
+        0.075,
+        0
+      ],
+      [
+        30.019,
+        2
+      ]
+    ],
+    "angular_limit": 0.5,
+    "start_y": -1.5,
+    "passed": true
+  },
+  "wall": {
+    "run": "trial_garage_20261225_100202_7083",
+    "reason": "近处障碍距雷达 0.70 m，停车",
+    "stopped": true,
+    "duration_s": 30.172,
+    "first_motion_s": 0.221,
+    "longest_still_s": 0.221,
+    "distance_m": 2.80715,
+    "linear_s": 28.58,
+    "turning_s": 4.607,
+    "turned_rad": 1.922378,
+    "peak_yaw_rate": 0.5,
+    "peak_speed": 0.1,
+    "peak_heading_error_deg": 0.143239,
+    "peak_position_error_m": 0.0002,
+    "initial_head_deg": 15,
+    "head_lever_m": 0.08,
+    "profile": "wall",
+    "max_feedback_gap_s": 0.05,
+    "obstructed_scans": 5,
+    "startup_hold": true,
+    "max_scan_wall_gap_s": 0.3015,
+    "gap_pause": false,
+    "gap_resume": false,
+    "moved_before_auto": false,
+    "wall_at_s": 30.164,
+    "wall_speed_m_s": 0.1,
+    "wall_to_still_s": 0.059,
+    "paths": 150,
+    "single_points": 0,
+    "brake_events": [
+      [
+        0,
+        2
+      ],
+      [
+        0.171,
+        0
+      ],
+      [
+        30.168,
+        2
+      ]
+    ],
+    "angular_limit": 0.5,
+    "start_y": -1.25,
+    "passed": true
+  },
+  "notes": "仅收录提前退出样本与最终四轮配对、两轮故障注入、退出复测及安装关系估算复测。中间调试轮次不计入对比。墙场景第一次完成后外层脚本受运行中编辑影响报错，已从头复测，取完整退出的结果。",
+  "shutdown_recheck": {
+    "run": "trial_garage_20261225_100529_13",
+    "reason": "达到时限",
+    "stopped": true,
+    "duration_s": 60.011,
+    "first_motion_s": 0.115,
+    "longest_still_s": 0.115,
+    "distance_m": 5.6224,
+    "linear_s": 56.457,
+    "turning_s": 8.908,
+    "turned_rad": 2.492154,
+    "peak_yaw_rate": 0.3,
+    "peak_speed": 0.1,
+    "peak_heading_error_deg": 0.171889,
+    "peak_position_error_m": 0.00024,
+    "initial_head_deg": 15,
+    "head_lever_m": 0.08,
+    "profile": "returns",
+    "max_feedback_gap_s": 0.052,
+    "obstructed_scans": 5,
+    "startup_hold": true,
+    "max_scan_wall_gap_s": 0.319032,
+    "gap_pause": false,
+    "gap_resume": false,
+    "moved_before_auto": false,
+    "wall_at_s": null,
+    "wall_speed_m_s": null,
+    "wall_to_still_s": null,
+    "paths": 300,
+    "single_points": 0,
+    "brake_events": [
+      [
+        0,
+        2
+      ],
+      [
+        0.066,
+        0
+      ],
+      [
+        60.013,
+        2
+      ]
+    ],
+    "angular_limit": 0.3,
+    "start_y": -1.25,
+    "passed": true
+  },
+  "mount_estimation_recheck": {
+    "run": "trial_garage_20261225_102038_113",
+    "reason": "达到时限",
+    "stopped": true,
+    "duration_s": 30.005,
+    "first_motion_s": 0.117,
+    "longest_still_s": 0.117,
+    "distance_m": 2.79755,
+    "linear_s": 28.1,
+    "turning_s": 4.467,
+    "turned_rad": 2.032201,
+    "peak_yaw_rate": 0.5,
+    "peak_speed": 0.1,
+    "peak_heading_error_deg": 1.145942,
+    "peak_position_error_m": 0.0016,
+    "initial_head_deg": 15,
+    "head_lever_m": 0.08,
+    "profile": "returns",
+    "max_feedback_gap_s": 0.075,
+    "obstructed_scans": 5,
+    "startup_hold": true,
+    "max_scan_wall_gap_s": 0.437922,
+    "gap_pause": false,
+    "gap_resume": false,
+    "moved_before_auto": false,
+    "wall_at_s": null,
+    "wall_speed_m_s": null,
+    "wall_to_still_s": null,
+    "paths": 150,
+    "single_points": 0,
+    "brake_events": [
+      [
+        0,
+        2
+      ],
+      [
+        0.007,
+        0
+      ],
+      [
+        30.006,
+        2
+      ]
+    ],
+    "mount_estimate": {
+      "samples": 174,
+      "initial_head_deg": 15.01,
+      "head_offset_xy_m": [
+        0.0801,
+        0.0001
+      ],
+      "fit_rms_m": 0.00062,
+      "distance_scale": 0.9992
+    },
+    "angular_limit": 0.5,
+    "start_y": -1.5,
+    "passed": true
+  }
+}

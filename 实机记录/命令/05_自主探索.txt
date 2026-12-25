@@ -1,0 +1,27 @@
+单车自主探索｜配置、停车条件和记录字段见 实机记录/docs/08_自主探索.md
+
+笔记本 WSL，已构建工作区内：先列文件，现场需要同步时再执行第二行。
+bash scripts/deploy_real_trial.sh --list
+bash scripts/deploy_real_trial.sh kuavo@上层机热点IP
+
+上层机：检查同一热点下的底盘地址、车体外廓、雷达安装参数和限速。先把头部对准车头。
+cd ~/projects/robot-exploration/CV_PROJECT
+bash 实机记录/scripts/trial.sh preflight 底盘语音播报IP
+nano 实机记录/scripts/trial.local.json
+bash 实机记录/scripts/trial.sh check 实机记录/scripts/trial.local.json
+
+模板：线速 0.05 m/s，角速 0.5 rad/s，自主时限 60 秒。已有私有配置保留原值。
+首次设置服务保持；已开启 Linger=yes 时跳过。
+sudo loginctl enable-linger "$USER"
+loginctl show-user "$USER" -p Linger
+
+仅在本轮实验方案获确认、现场清空、物理急停有人值守后启动。退出厂商遥控。
+bash 实机记录/scripts/trial.sh start 实机记录/scripts/trial.local.json --confirm AUTONOMOUS_TRIAL
+
+状态、日志、提前结束（按需执行）：
+bash 实机记录/scripts/trial.sh status
+bash 实机记录/scripts/trial.sh log
+bash 实机记录/scripts/trial.sh stop
+
+上层机记录：~/robot_exploration_records/trial_时间戳/result.json
+核对停止原因、静止反馈和归档状态。断网或车辆未按预期停车时立即使用物理急停。

@@ -28,7 +28,7 @@ TARE / 人工遥控
 已阅读并归档：
 
 - `robot_http_api.docx`：ROBOT-API v1.1.1。HTTP 示例不能直接替代 WebSocket 帧定义。
-- `Robot_Data_Dictionary.html`：Woosh 类型和字段定义。
+- [Robot Data Dictionary.html](websocket/Robot%20Data%20Dictionary.html)：Woosh 类型和字段定义。
 - `example.py`：官方建连和关闭示例。
 - `WooshWebSocketClient.py`：官方请求、订阅和 API 封装示例。
 - `轮臂控制API.html`：官方轮臂 V1.4 ROS API 页面。
@@ -100,7 +100,9 @@ bash scripts/garage_control.sh headless
 
 ### 单车实机接入准备
 
-`real_robot.launch` 不启动 Gazebo 或仿真车辆，默认待机，但会启动底盘客户端。底盘地址与限速须由使用者按设备信息提供。2026-12-20 已在独立预览中验证静态位姿与点云配对、临时 TF 和规划计算；车体标定、实际速度、失效停车及完整控制链仍待验证。单纯修改 `garage_control.launch` 的底盘地址仍会启动仿真车辆，不能作为实机入口。
+完整接入顺序、PoseSpeed 静止预检、FAST-LIO/规划/底盘一体化入口、数据归档和 SSH 断开后的服务保持见[实机有界自主流程](../实机记录/docs/08_自主探索.md)。该入口启动前仍要求真实车体尺寸、雷达安装外参、速度反馈和停止行为经过现场核对。
+
+`real_robot.launch` 不启动 Gazebo 或仿真车辆，默认待机，但会启动底盘客户端。底盘地址与限速须由使用者按设备信息提供。2026-12-24 已通过端口 5480 接入实机，现有碰撞片段和仿真验证见[回归记录](../实机记录/records/仿真回归_20261225/README.md)。单纯修改 `garage_control.launch` 的底盘地址仍会启动仿真车辆，不能作为实机入口。
 
 先查询底盘反馈：
 
@@ -110,7 +112,7 @@ rosrun websocket_control inspect_chassis.py ws://机器人地址:端口/ --count
 
 该工具只发送 `woosh.robot.PoseSpeed` 查询。输出的 `observed_poll_hz` 是本次主动查询频率，包含网络往返时间，并非底盘推送频率。官方资料里的机器人地址占位符需要替换成设备实际地址；本地模拟端和真实设备可能有不同的鉴权、控制模式及消息版本。
 
-真实雷达、定位及 TF 已由设备驱动发布后，实机入口默认将线速度和角速度上限设为 `0.5`，仍可显式覆盖。第一次动态测试继续使用更低的 `0.05 m/s`。参数形式如下（地址和数值请按设备替换）：
+下方是单独调用 launch 的接口示例，要求外部提供定位、配准点云和 TF。独立 launch 线速度、角速度上限默认分别为 0.5 m/s、0.5 rad/s。`trial.sh` 从私有配置显式传入两个上限，模板为 0.05 m/s、0.5 rad/s。
 
 ```bash
 roslaunch websocket_control real_robot.launch \
@@ -121,9 +123,11 @@ roslaunch websocket_control real_robot.launch \
   odom_topic:=/实际里程计话题 registered_scan_topic:=/实际配准点云话题
 ```
 
-外部输入包括 `nav_msgs/Odometry` 位姿速度、`sensor_msgs/PointCloud2` 已配准点云和 TF。话题重映射只改变名称，不执行坐标转换、点云配准、定位融合或时间同步。输入需要满足 ADEV 的 `map`、`sensor` 坐标约定，并由同一时间基准生成；ADEV 局部规划启动文件会发布 `sensor → vehicle` 和 `sensor → camera` 静态 TF，应按实际安装外参核对，并避免同一 TF 由多个节点重复发布。当前启动配置未对雷达消息中断实现独立停车联锁，实机运行前须完成感知失效保护验证。启动后 `sensorScanGeneration` 会从输入生成 `/state_estimation_at_scan` 和 `/sensor_scan`，用于探索。`PoseSpeed` 目前只发布到 `/chassis/pose_speed`，没有自动生成 ROS 里程计。实机运行应使用墙钟，确认 ROS master 的 `/use_sim_time` 为 `false`。
+外部输入为同一时基的里程计、配准点云和 TF；重映射只改变话题名。ADEV 发布 `sensor → vehicle` 和 `sensor → camera`，`sensorScanGeneration` 生成 `/state_estimation_at_scan` 和 `/sensor_scan`。
 
-此入口默认 `enable_tare:=false`；需要探索时可设置 `enable_tare:=true tare_scene:=场景配置名`。`garage` 为上游仿真场景配置，其覆盖范围和坐标不可直接当作实机场景参数。完成场景参数、机器人尺寸、雷达外参、定位质量和底盘行为核对后再进行现场探索。
+使用一键入口时，`trial_ros.py` 用扫描时刻的 `/chassis/pose_speed` 对齐车头，`sensor` 与底盘同向，实际转头姿态单独发布为 `lidar_head`。控制器独占 `/chassis/permit`。ADEV 和底盘客户端共同订阅 `/stop`；解除停车后等待新速度。实机采用墙钟，`/use_sim_time=false`。
+
+单独使用 launch 时默认 `enable_tare:=false`；可显式传入 `enable_tare:=true tare_scene:=场景配置名`。一键入口启用 `trial` 和 `enable_tare`，使用 `indoor.yaml` 及 2 m 前视。`garage` 为上游仿真场景配置，其覆盖范围和坐标不可直接当作实机场景参数。完成场景参数、机器人尺寸、雷达外参、定位质量和底盘行为核对后再进行现场探索。
 
 双车命令 `roslaunch multi_robot explore.launch policy:=cooperative gui:=false` 用于 Garage 仿真。课程实机接入仅覆盖单车。
 

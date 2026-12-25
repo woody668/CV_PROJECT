@@ -5,6 +5,7 @@
   <arg name="robot_id" default="1"/>
   <arg name="linear_limit" default="2.0"/>
   <arg name="angular_limit" default="1.571"/>
+  <arg name="stop_topic" default=""/>
   <node if="$(arg simulate)" pkg="websocket_control" type="chassis_sim.py" name="chassis_sim" required="true" output="screen">
     <param name="port" value="$(arg port)" type="int"/>
     <param name="robot_id" value="$(arg robot_id)" type="int"/>
@@ -12,6 +13,7 @@
     <param name="angular_limit" value="$(arg angular_limit)" type="double"/>
   </node>
   <node pkg="websocket_control" type="chassis_client.py" name="chassis_client" required="true" output="screen">
+    <param name="stop_topic" type="str" value="$(arg stop_topic)"/>
     <param name="url" value="$(arg url)"/>
     <param name="linear_limit" value="$(arg linear_limit)" type="double"/>
     <param name="angular_limit" value="$(arg angular_limit)" type="double"/>

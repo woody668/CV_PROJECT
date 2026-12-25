@@ -1,0 +1,71 @@
+"""单轮状态与停车反馈。运动许可由 robot_control 直接发给底盘。"""
+import math
+
+
+class Gate:
+    def __init__(self):
+        self.session = self.mode = self.bound = ""
+        self.mode_at = self.feedback_at = None
+        self.still_since = None
+        self.linear = self.angular = None
+        self.failure = ""
+        self.planning = False
+        self.requested = False
+        self.finished = False
+        self.started = None
+        self.proximity_hold = False
+        self.clear_scans = 0
+
+    def resume_result(self, reply):
+        if reply.ok:
+            return
+        # 仅在首次启动、控制器明确拒绝且仍处于待机时，等下一次正式规划。
+        # 不重试中断、人工停车或结果未知的请求。
+        if (self.started is None and reply.mode == "standby" and reply.error in
+                ("odometry_unavailable", "managed_planner_required", "no_fresh_tare_waypoint")):
+            self.planning = False
+            self.requested = False
+        else:
+            self.failure = "resume: " + reply.error
+
+    def proximity(self, distance):
+        if distance is not None:
+            self.proximity_hold = True
+            self.clear_scans = 0
+        elif self.proximity_hold:
+            self.clear_scans += 1
+            if self.clear_scans >= 5:
+                self.proximity_hold = False
+
+    def has_feedback(self, now):
+        return self.feedback_at is not None and now - self.feedback_at < 0.5
+
+    def feedback(self, twist, now):
+        if not isinstance(twist, dict) or not all(type(twist.get(k)) in (int, float) for k in ("linear", "angular")):
+            self.linear = self.angular = None
+            self.still_since = None
+            self.failure = "PoseSpeed 缺少速度反馈"
+            return
+        linear, angular = twist["linear"], twist["angular"]
+        if not all(math.isfinite(value) for value in (linear, angular)):
+            self.linear = self.angular = None
+            self.still_since = None
+            self.failure = "PoseSpeed 速度反馈无效"
+            return
+        self.linear, self.angular = linear, angular
+        still = abs(linear) <= 0.02 and abs(angular) <= 0.02
+        if not still:
+            self.still_since = None
+        elif self.still_since is None or not self.has_feedback(now):
+            self.still_since = now
+        self.feedback_at = now
+
+    def stationary(self, now):
+        # 静止时长取首尾两次反馈的时间差，等待下一帧的空白时间不计入。
+        return (self.still_since is not None and self.has_feedback(now)
+                and self.feedback_at - self.still_since >= 0.4)
+
+    @property
+    def braking(self):
+        return (self.started is None or self.mode != "auto" or self.finished
+                or bool(self.failure) or self.proximity_hold)

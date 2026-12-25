@@ -13,8 +13,11 @@ __pycache__/
 *.log
 woosh_*.json
 woosh_*.jsonl
+move_1m_*.jsonl
 move_2m_*.jsonl
+turn_360_*.jsonl
 robot_exploration_records/
+/实机记录/scripts/*.local.json
 
 # Local-only configuration and credentials
 .env

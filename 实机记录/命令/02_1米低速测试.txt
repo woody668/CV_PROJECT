@@ -1,0 +1,12 @@
+1 米直行｜只测试底盘，未启用自主避障
+机器人保持静止，车头正前方预留至少 2 米净空，远离人、台阶和玻璃。现场人员负责物理急停。
+退出其他遥控程序，核实底盘本次播报的 IP。以下操作在上层机的 CV_PROJECT 目录执行。
+
+只读检查（不发速度）：
+python3 -B 实机记录/scripts/move_1m_test.py --url ws://底盘IP:5480/ --read-only
+
+仅在本轮方案获确认后执行：
+python3 -B 实机记录/scripts/move_1m_test.py --url ws://底盘IP:5480/ --distance 1 --speed 0.05 --max-seconds 22 --confirm MOVE_1M
+
+目标 1 米，预计约 20 秒，22 秒到时请求停车。Ctrl+C 请求停止；网络异常、偏航或未按预期停车时立即使用物理急停。
+上层机日志：~/robot_exploration_records/move_1m_*.jsonl

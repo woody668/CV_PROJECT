@@ -13,7 +13,7 @@ running(){ local p; [[ -f "$(pidfile "$1")" ]] || return 1; read -r p < "$(pidfi
 source_ros(){ source /opt/ros/noetic/setup.bash; source "$ROTOR/devel/setup.bash"; source "$TARE/devel/setup.bash"; source "$DEV/devel/setup.bash"; export ROS_PACKAGE_PATH="$TARE/src:$DEV/src:$ROTOR/src:/opt/ros/noetic/share"; export CMAKE_PREFIX_PATH="$TARE/devel:$DEV/devel:$ROTOR/devel:/opt/ros/noetic"; export LD_LIBRARY_PATH="$TARE/devel/lib:$DEV/devel/lib:$ROTOR/devel/lib:/opt/ros/noetic/lib"; export GAZEBO_MODEL_PATH="$DEV/src/vehicle_simulator/mesh:/usr/share/gazebo-11/models"; export GAZEBO_PLUGIN_PATH="$ROTOR/devel/lib"; }
 launch_one(){
   local service="$1" mode="$2" display="$3" scene="$4" x="${5:-0}" y="${6:-0}" logfile="$LOGS/$1-$scene-$(date +%Y%m%d-%H%M%S).log" pf
-  pf="$(pidfile "$service")"; if running "$service"; then echo "$service already runs, PID $(cat "$pf")"; return 1; fi
+  pf="$(pidfile "$service")"
   nohup setsid env SIM_SERVICE="$service" SIM_MODE="$mode" SIM_DISPLAY="$display" SIM_SCENE="$scene" SIM_X="$x" SIM_Y="$y" bash -c '
     source /opt/ros/noetic/setup.bash
     source "$HOME/dependencies/rotors_ws/devel/setup.bash"
@@ -53,7 +53,6 @@ wait_node(){ local node="$1" n; for n in {1..60}; do rosnode list 2>/dev/null | 
 start_simulation(){
   local mode="$1" display="$2" scene="$3" x="${4:-0}" y="${5:-0}"
   if running vehicle || running planner; then echo "Stop the managed simulation before starting another." >&2; return 1; fi
-  if [[ "$display" == gui ]] && ! printenv DISPLAY >/dev/null; then echo "DISPLAY is unset; use a WSLg terminal or choose headless." >&2; return 1; fi
   launch_one vehicle "$mode" "$display" "$scene" "$x" "$y"; source_ros; wait_node /gazebo; wait_node /vehicleSimulator
   if [[ "$mode" == explore ]]; then launch_one planner "$mode" "$display" "$scene" "$x" "$y"; wait_node /sensor_coverage_planner/tare_planner_node; fi
   printf '%s %s %s %s %s\n' "$mode" "$display" "$scene" "$x" "$y" > "$STATE/session"; echo "Ready: mode=$mode display=$display scene=$scene x=$x y=$y"
@@ -67,30 +66,21 @@ status_simulation(){
 }
 if [[ $# -lt 1 ]]; then usage; exit 2; fi
 case "$1" in
- start)
-   mode=manual; display=gui; scene=garage
-   [[ $# -ge 2 ]] && mode="$2"; [[ $# -ge 3 ]] && display="$3"; [[ $# -ge 4 ]] && scene="$4"; x="${5:-0}"; y="${6:-0}"
-   [[ "$mode" == navigate ]] && mode=manual; [[ "$mode" == autonomous ]] && mode=explore
-   [[ "$mode" == manual || "$mode" == explore ]] || { usage; exit 2; }
-   [[ "$display" == gui || "$display" == headless ]] || { usage; exit 2; }
-   case "$scene" in garage|campus|indoor|tunnel|forest) ;; *) usage; exit 2 ;; esac
-   start_simulation "$mode" "$display" "$scene" "$x" "$y" ;;
  stop) stop_all ;;
  status) status_simulation ;;
- restart)
-   if [[ $# -ge 2 ]]; then
-     mode="$2"; display=gui; scene=garage; x=0; y=0
-     [[ $# -ge 3 ]] && display="$3"; [[ $# -ge 4 ]] && scene="$4"; [[ $# -ge 5 ]] && x="$5"; [[ $# -ge 6 ]] && y="$6"
-   elif [[ -f "$STATE/session" ]]; then
+ start|restart)
+   if [[ "$1" == restart && $# == 1 && -f "$STATE/session" ]]; then
      read -r mode display scene x y < "$STATE/session"
    else
-     mode=manual; display=gui; scene=garage; x=0; y=0
+     mode="${2-manual}"; display="${3-gui}"; scene="${4-garage}"; x="${5:-0}"; y="${6:-0}"
    fi
    [[ "$mode" == navigate ]] && mode=manual; [[ "$mode" == autonomous ]] && mode=explore
    [[ "$mode" == manual || "$mode" == explore ]] || { usage; exit 2; }
    [[ "$display" == gui || "$display" == headless ]] || { usage; exit 2; }
    case "$scene" in garage|campus|indoor|tunnel|forest) ;; *) usage; exit 2 ;; esac
-   stop_all; start_simulation "$mode" "$display" "$scene" "${x:-0}" "${y:-0}" ;;
+   if [[ "$display" == gui && -z "${DISPLAY:-}" ]]; then echo "DISPLAY is unset; use a WSLg terminal or choose headless." >&2; exit 1; fi
+   if [[ "$1" == restart ]]; then stop_all; fi
+   start_simulation "$mode" "$display" "$scene" "${x:-0}" "${y:-0}" ;;
  help|-h|--help) usage ;;
  *) usage; exit 2 ;;
 esac

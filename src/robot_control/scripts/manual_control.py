@@ -81,8 +81,7 @@ class RobotControl:
             if not self.pad_ready or not self.owner and not (forward or turn):
                 return
             if not self.owner:
-                if self.operate(ControlRequest("gamepad", "acquire", 0, 0, 0, 0)):
-                    return
+                self.operate(ControlRequest("gamepad", "acquire", 0, 0, 0, 0))
                 # 制动等待期间的输入已过期，等待手柄下一帧。
                 return
             self.operate(ControlRequest("gamepad", "drive", forward, turn, 0, 0))
@@ -128,8 +127,11 @@ class RobotControl:
     def waypoint(self, msg):
         with self.cv:
             if self.pending_resume is not None:
-                # Only a target generated after the operator's request can resume the car.
+                # 等待重新规划时，不能拿暂停前的目标或位姿重新发车。
                 if msg.header.stamp <= self.pending_resume:
+                    return
+                if self.mode == "auto" and (self.odom_stamp <= self.pending_resume
+                                             or time.monotonic() - self.last_odom > 0.5):
                     return
                 self.mode = "auto"
                 self.pending_resume = None
@@ -167,8 +169,16 @@ class RobotControl:
         elif self.team and self.mode == "auto":
             if now - self.last_goal > 2.5 or now - self.last_odom > 0.5:
                 self.output(hold=True)
-        elif self.mode == "auto" and (now - self.last_goal > 5 or now - self.last_odom > 0.5):
-            self.standby()
+        elif self.mode == "auto":
+            gap = now - self.last_odom
+            if now - self.last_goal > 5 or gap > (1.2 if self.require_link else 0.5):
+                rospy.logwarn("自主转待机：距上次定位 %.3f s，距上次目标 %.3f s", gap, now - self.last_goal)
+                self.standby()
+            elif gap > 0.5 and self.pending_resume is None:
+                # 短时丢帧仍立即停车。保留当前会话，复用等待新目标的流程。
+                self.pending_resume = rospy.Time.now()
+                self.output(hold=True)
+                rospy.logwarn("定位间隔 %.3f s，停车等待新的定位和目标", gap)
         elif self.mode == "navigate" and now - self.last_odom > 0.5:
             self.standby()
 
@@ -263,14 +273,15 @@ class RobotControl:
         last_mode_pub = 0.0
         while not rospy.is_shutdown():
             with self.cv:
+                self.expire()
                 if time.monotonic() - last_mode_pub > 0.2:
                     self.mode_status.publish(self.mode)
                     if self.team:
                         self.team_mode.publish(self.mode)
                     last_mode_pub = time.monotonic()
-                self.expire()
                 if self.require_link:
-                    self.permit.publish(self.link if self.mode != "standby" else "")
+                    enabled = self.mode != "standby" and self.pending_resume is None
+                    self.permit.publish(self.link if enabled else "")
                 if self.mode == "standby":
                     self.output()
             time.sleep(0.05)
