@@ -5,6 +5,7 @@ cd "$(dirname "$0")/.."
 project="projects/robot-exploration/CV_PROJECT"
 files=(
   scripts/record_real.py
+  scripts/local_planner_self_footprint.patch
   src/robot_control/scripts/manual_control.py
   src/websocket_control/launch/{chassis,real_robot,teleop}.launch
   src/websocket_control/scripts/{chassis_client,websocket_server}.py
@@ -29,6 +30,13 @@ tar -cf - "${files[@]}" | ssh "$remote" "set -e
   cd '$project'
   tar -xf -
   chmod +x src/robot_control/scripts/manual_control.py src/websocket_control/scripts/chassis_client.py src/websocket_control/scripts/websocket_server.py
+  adev="\$HOME/projects/robot-exploration/autonomous_exploration_development_environment"
+  planner="\$adev/src/local_planner/src/localPlanner.cpp"
+  if ! grep -Fq 'Ignore point returns inside the configured vehicle footprint.' "\$planner"; then
+    patch -p1 -d "\$adev" < scripts/local_planner_self_footprint.patch
+  fi
+  source /opt/ros/noetic/setup.bash
+  (cd "\$adev" && catkin_make --pkg local_planner -j4)
   cd 实机记录/scripts
   if [ ! -e trial.local.json ]; then cp trial.example.json trial.local.json; fi"
 # 雷达网络地址由现场配置，仅在文件缺失时初始化。

@@ -79,7 +79,10 @@ class ChassisBridge:
                     websockets.exceptions.WebSocketException) as error:
                 if not rospy.is_shutdown():
                     self.link.publish("")
-                    rospy.logwarn_throttle(5, "底盘链路尚未就绪或已中断: %s", str(error))
+                    rospy.logwarn_throttle(
+                        5, "底盘 WebSocket 请求失败 (%s): %r",
+                        type(error).__name__, error,
+                    )
                     await asyncio.sleep(0.35)
 
 

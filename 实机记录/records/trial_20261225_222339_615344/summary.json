@@ -1,0 +1,43 @@
+{
+  "reconstructed": true,
+  "source": "trial_20261225_222339_615344/20261225_222341_634744/record.bag.active",
+  "message_counts": {
+    "/stop": 442,
+    "/chassis/session": 4811,
+    "/robot_control/mode": 979,
+    "/chassis/permit": 3917,
+    "/robot_control/joy": 322,
+    "/chassis/pose_speed": 4810,
+    "/tf": 6185,
+    "/trial/raw_target": 195,
+    "/livox/imu": 38878,
+    "/livox/lidar": 1944,
+    "/Odometry": 1940,
+    "/cloud_registered": 1940,
+    "/state_estimation": 1927,
+    "/registered_scan": 1927,
+    "/state_estimation_at_scan": 1927,
+    "/sensor_scan": 1927,
+    "/trial/terrain_scan": 1927,
+    "/terrain_map_ext": 1927,
+    "/terrain_map": 1927,
+    "/path": 1927,
+    "/robot_control/planner_velocity": 9649,
+    "/sensor_coverage_planner/exploration_finish": 192,
+    "/sensor_coverage_planner/global_path": 192,
+    "/sensor_coverage_planner/local_path": 192,
+    "/tare_waypoint": 191,
+    "/selected_waypoint": 190
+  },
+  "single_point_paths": 1350,
+  "missing_topics": [
+    "/tf_static"
+  ],
+  "motion": {
+    "feedback_sec": 194.491,
+    "feedback_gap_sec": 2.066,
+    "linear_motion_sec": 51.365,
+    "turning_sec": 46.175,
+    "estimated_distance_m": 10.472
+  }
+}

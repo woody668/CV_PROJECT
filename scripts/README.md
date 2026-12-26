@@ -1,5 +1,7 @@
 # 项目脚本
 
+实机交接：[数据索引](../实机记录/records/README.md) · [离线复核](../实机记录/scripts/verify_trials.py)。`deploy_real_trial.sh` 同步运行代码并应用 [ADEV 车身外廓补丁](local_planner_self_footprint.patch)，不传输录包和归档。`--list` 只打印清单。
+
 - `record_real.py`：只读记录单车 ROS 话题，生成 rosbag、里程计与控制模式时间表。详见 [实机数据记录](../docs/实机数据记录.md)。
 - `check_trial.sh unit`：运行本地底盘协议、ROS 配置、碰撞数据和状态切换检查。`check_trial.sh garage` 接入回环底盘，详见[仿真场景与统计](../实机记录/records/仿真回归_20261225/README.md)。
 - `deploy_real_trial.sh --list`：只列现场运行文件。传入上层机地址时才执行增量同步，保留已有配置和记录。

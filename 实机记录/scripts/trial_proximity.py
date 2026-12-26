@@ -1,4 +1,4 @@
-"""实机近场：原始点云检查周围障碍，固定回波只在地形分析输入中标记。"""
+"""实机近场：按参考半径筛选地形点，报告外侧近障；模板用于历史回归。"""
 import json
 import math
 from pathlib import Path
@@ -31,8 +31,12 @@ class Proximity:
         return distances < .03
 
     def inspect(self, delta, rotation, basis, mount=None, yaw=None, shift=0j):
-        # 近障覆盖实际雷达和头摆正时的两个圆。车身范围固定在底盘上，不随摆头平移。
-        # 0.50 m 车身半对角线 + 0.20 m 安装偏移余量 + 0.15 m 低速停车余量。
+        """Filter returns from the vehicle footprint before obstacle detection.
+
+        The lidar is mounted on the rotating head, so self-returns change with
+        head angle. Points inside the vehicle footprint are removed directly
+        instead of being classified by a fixed-return template.
+        """
         xyz = delta @ basis.T
         raw_radius = np.hypot(xyz[:, 0], xyz[:, 1])
         radius = raw_radius
@@ -43,17 +47,8 @@ class Proximity:
         near = (np.minimum(raw_radius, radius) < .85) & (xyz[:, 2] > -1.50) & (xyz[:, 2] < .35)
         outside = near & (radius >= BODY_RADIUS)
         keep = np.ones(len(delta), dtype=bool)
+        # 半径内按车身回波处理；近距离的真实外物也可能被忽略。
+        keep[near & ~outside] = False
         if np.count_nonzero(outside) >= 3:
             return keep, float(np.partition(raw_radius[outside], 2)[2])
-        inner = near & ~outside
-        if inner.any():
-            reference = None
-            if yaw is not None:
-                c, s = math.cos(yaw), math.sin(yaw)
-                body = np.array([[c, -s, 0.], [s, c, 0.], [0., 0., 1.]])
-                reference = xyz[inner] @ body @ mount
-            keep[inner] = ~self.match(delta[inner] @ rotation, reference, raw_radius[inner] >= BODY_RADIUS)
-        unknown = keep & near
-        if np.count_nonzero(unknown) >= 3:
-            return keep, float(np.partition(raw_radius[unknown], 2)[2])
         return keep, None

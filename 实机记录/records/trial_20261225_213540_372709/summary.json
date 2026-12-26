@@ -1,0 +1,42 @@
+{
+  "generated_at": "2026-12-25T21:38:05+08:00",
+  "message_counts": {
+    "/Odometry": 1235,
+    "/chassis/permit": 2510,
+    "/chassis/pose_speed": 2282,
+    "/chassis/session": 2282,
+    "/cloud_registered": 1235,
+    "/livox/imu": 24765,
+    "/livox/lidar": 1239,
+    "/path": 1222,
+    "/registered_scan": 1222,
+    "/robot_control/joy": 242,
+    "/robot_control/mode": 629,
+    "/robot_control/planner_velocity": 6124,
+    "/selected_waypoint": 121,
+    "/sensor_coverage_planner/exploration_finish": 122,
+    "/sensor_coverage_planner/global_path": 122,
+    "/sensor_coverage_planner/local_path": 122,
+    "/sensor_scan": 1222,
+    "/state_estimation": 1222,
+    "/state_estimation_at_scan": 1222,
+    "/stop": 196,
+    "/tare_waypoint": 121,
+    "/terrain_map": 1222,
+    "/terrain_map_ext": 1222,
+    "/tf": 3928,
+    "/trial/raw_target": 125,
+    "/trial/terrain_scan": 1222
+  },
+  "single_point_paths": 251,
+  "missing_topics": [
+    "/tf_static"
+  ],
+  "motion": {
+    "feedback_sec": 122.47,
+    "feedback_gap_sec": 3.091,
+    "linear_motion_sec": 48.579,
+    "turning_sec": 24.422,
+    "estimated_distance_m": 9.754
+  }
+}

@@ -5,7 +5,7 @@
 cd ~/projects/robot-exploration/CV_PROJECT
 bash 实机记录/scripts/woosh_readonly_suite.sh 底盘IP 5480
 
-例如：
+示例（现场替换为当前地址）：
 
 cd ~/projects/robot-exploration/CV_PROJECT
 bash 实机记录/scripts/woosh_readonly_suite.sh 192.168.137.80 5480

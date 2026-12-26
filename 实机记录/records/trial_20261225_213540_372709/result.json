@@ -1,0 +1,53 @@
+{
+  "config": {
+    "chassis_ip": "192.168.137.207",
+    "vehicle_length": 0.8,
+    "vehicle_width": 0.6,
+    "vehicle_height": 1.9,
+    "sensor_height": 1.66,
+    "sensor_offset_x": 0.0,
+    "sensor_offset_y": 0.0,
+    "sensor_yaw": 0.0,
+    "camera_offset_z": 0.0,
+    "linear_limit": 0.3,
+    "angular_limit": 0.3,
+    "duration": 120,
+    "fastlio": "~/cv_static_fastlio_9bnmuBt7"
+  },
+  "stopped_by_feedback": true,
+  "codes": {
+    "launch": 0,
+    "driver": -9,
+    "lio": -9,
+    "record": 0,
+    "core": 0
+  },
+  "reason": "达到时限",
+  "stop_requested": true,
+  "stop_feedback_received": true,
+  "auto_mode_sec": 120.008,
+  "mount_estimate": {
+    "samples": 1217,
+    "initial_head_deg": 10.95,
+    "head_offset_xy_m": [
+      -0.4654,
+      0.4314
+    ],
+    "fit_rms_m": 0.16223,
+    "distance_scale": 0.8691
+  },
+  "record_exit_code": 0,
+  "active_bags": [
+    "/home/kuavo/robot_exploration_records/trial_20261225_213540_372709/20261225_213542_360298/record.bag.active"
+  ],
+  "archive_complete": true,
+  "motion": {
+    "feedback_sec": 122.47,
+    "feedback_gap_sec": 3.091,
+    "linear_motion_sec": 48.579,
+    "turning_sec": 24.422,
+    "estimated_distance_m": 9.754
+  },
+  "single_point_paths": 251,
+  "total_paths": 1222
+}

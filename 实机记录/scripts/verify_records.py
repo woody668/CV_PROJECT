@@ -142,6 +142,9 @@ def incident():
 
 
 if __name__ == "__main__":
+    from verify_trials import verify
+
+    verify()
     sensors()
     for case in ("replay02", "live01", "replay03", "live02"):
         plan(case)

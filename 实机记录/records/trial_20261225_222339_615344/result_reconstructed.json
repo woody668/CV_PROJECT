@@ -1,0 +1,17 @@
+{
+  "reconstructed": true,
+  "source": "trial_20261225_222339_615344/20261225_222341_634744/record.bag.active",
+  "auto_mode_sec_estimate": 190.204,
+  "single_point_paths": 1350,
+  "total_paths": 1927,
+  "motion": {
+    "feedback_sec": 194.491,
+    "feedback_gap_sec": 2.066,
+    "linear_motion_sec": 51.365,
+    "turning_sec": 46.175,
+    "estimated_distance_m": 10.472
+  },
+  "reason": null,
+  "stopped_by_feedback": null,
+  "archive_complete": false
+}

@@ -10,11 +10,12 @@ bash 实机记录/scripts/trial.sh preflight 底盘语音播报IP
 nano 实机记录/scripts/trial.local.json
 bash 实机记录/scripts/trial.sh check 实机记录/scripts/trial.local.json
 
-模板：线速 0.05 m/s，角速 0.5 rad/s，自主时限 60 秒。已有私有配置保留原值。
+模板（与历史实验参数分开）：线速 0.05 m/s，角速 0.5 rad/s，自主时限 60 秒。已有私有配置保留原值。
 首次设置服务保持；已开启 Linger=yes 时跳过。
 sudo loginctl enable-linger "$USER"
 loginctl show-user "$USER" -p Linger
 
+运行前核对磁盘空间，按原包和恢复副本估算写盘需求；历史两分钟实验曾占用约 8.44 GiB。
 仅在本轮实验方案获确认、现场清空、物理急停有人值守后启动。退出厂商遥控。
 bash 实机记录/scripts/trial.sh start 实机记录/scripts/trial.local.json --confirm AUTONOMOUS_TRIAL
 

@@ -1,5 +1,7 @@
 # 文档导航
 
+**先看结论**：[实机三轮分析](../实机记录/docs/09_实机探索结果.md) · [点云与轨迹](../实机记录/records/README.md) · [Garage 正式复测](evidence/M4结果分析.md) · [上层机交接](../实机记录/records/归档_20261225/README.md)
+
 本目录保存项目安装、操作、架构、源码和部署说明。所有说明以中文为主，命令和 ROS 接口名保留原文。
 
 - [环境搭建](环境搭建.md)：Ubuntu/ROS 依赖和构建步骤。
@@ -13,3 +15,9 @@
 - [协作约定](协作约定.md)：仓库协作与变更约定。
 
 仿真运行记录和验收材料集中在 [`evidence`](evidence/README.md)，现场记录见[实机数据目录](../实机记录/records/)。
+
+## 控制与记录
+
+- [Woosh 底盘通信](WebSocket底盘通信.md) · [项目遥控协议](WebSocket遥控.md) · [厂商资料](websocket/README.md)
+- [双车隔离](M1双车隔离操作.md) · [仿真验收目录](evidence/README.md)
+- [单车实机操作](../实机记录/docs/08_自主探索.md) · [通用记录器与指标](实机数据记录.md) · [部署及记录脚本](../scripts/README.md)

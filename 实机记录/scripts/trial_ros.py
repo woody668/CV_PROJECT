@@ -10,16 +10,16 @@ import message_filters
 import numpy as np
 import rospy
 from geometry_msgs.msg import PointStamped
-from nav_msgs.msg import Odometry
-from sensor_msgs.msg import Imu, PointCloud2
+from nav_msgs.msg import Odometry, Path
+from sensor_msgs.msg import Imu, PointCloud2, JointState
 from std_msgs.msg import Bool, Int8, String
 from tf2_msgs.msg import TFMessage
 from robot_control.srv import Control
 
 from aligned_scan import aligned, level, points, quaternion_matrix, vec, xyz
 from trial_gate import Gate
-from trial_heading import ChassisHeading, MAX_DIRECTION_ERROR
-from trial_proximity import BODY_RADIUS, Proximity
+from trial_heading import ChassisHeading
+from trial_proximity import Proximity
 
 
 def fresh(msg, limit):
@@ -40,6 +40,8 @@ class Trial:
         self.heading = ChassisHeading(sensor_x, sensor_y, initial_head_yaw, head_offset_x, head_offset_y)
         self.proximity = Proximity()
         self.accels = deque(maxlen=400)
+        self.head_yaw = None
+        self.head_yaw_at = None
         self.tf = rospy.Publisher("/tf", TFMessage, queue_size=2)
         self.odom = rospy.Publisher("/state_estimation", Odometry, queue_size=2)
         self.scan = rospy.Publisher("/registered_scan", PointCloud2, queue_size=2)
@@ -53,8 +55,11 @@ class Trial:
             rospy.Subscriber("/livox/imu", Imu, lambda m: self.accels.append(vec(m.linear_acceleration)),
                              queue_size=400),
             rospy.Subscriber("/chassis/pose_speed", String, self.feedback, queue_size=1),
+            rospy.Subscriber("/joint_states", JointState, self.joint_state, queue_size=1),
             rospy.Subscriber("/sensor_coverage_planner/exploration_finish", Bool, self.finish, queue_size=1),
             rospy.Subscriber("/trial/raw_target", PointStamped, self.goal, queue_size=1),
+            rospy.Subscriber("/sensor_coverage_planner/local_path", Path, self.local_path, queue_size=1),
+            rospy.Subscriber("/path", Path, self.vehicle_path, queue_size=1),
         ]
         for key, topic in (("mode", "/robot_control/mode"), ("session", "/chassis/session")):
             self.subs.append(rospy.Subscriber(topic, String, self.status, callback_args=key, queue_size=1))
@@ -88,41 +93,59 @@ class Trial:
             self.gate.failure = "定位无效"
             self.sync_brake()
             return
-        # 底盘反馈缺失时仍检查原始近障，停止发布运动用的位姿。
+        # 优先用对应扫描时刻的底盘反馈校正车头。
         chassis = self.heading.at(odom.header.stamp.to_sec()) if self.gate.has_feedback(monotonic()) else None
         yaw, shift = None, 0j
         if chassis is not None:
             theta, linear, angular, position = chassis
-            try:
-                yaw, relative, error = self.heading.update(pose, theta, position)
-            except ValueError as exc:
-                self.gate.failure = str(exc)
-                self.sync_brake()
-                return
+            if self.head_yaw is not None and self.head_yaw_at is not None and monotonic() - self.head_yaw_at < 1.0:
+                # neck_yaw is the measured head-to-base angle.  The lidar yaw
+                # comes from FAST-LIO; subtracting the measured joint angle
+                # gives the base yaw without fitting a lever from trajectory.
+                relative = self.head_yaw
+                yaw = math.atan2(math.sin(pose[2] - relative), math.cos(pose[2] - relative))
+                error = None
+            else:
+                try:
+                    yaw, relative, error = self.heading.update(pose, theta, position)
+                except ValueError as exc:
+                    # Keep the old estimator only as a compatibility fallback;
+                    # a transient fit inconsistency pauses motion but does not
+                    # terminate the exploration process.
+                    rospy.logwarn_throttle(1, "车体航向估计失败，本帧跳过：%s", exc)
+                    self.sync_brake()
+                    return
             sensor = self.heading.sensor_position(pose[0], pose[1], yaw, relative)
             shift = complex(pose[0], pose[1]) - sensor
         keep, obstacle = self.proximity.inspect(raw - pos, quaternion_matrix(q), self.basis,
                                                 self.mount, yaw, shift)
-        self.gate.proximity(obstacle)
+        # Hold only during startup. During motion, keep publishing scans so the local planner can replan around external obstacles.
+        # A normal obstacle observation must not terminate the exploration task.
+        self.gate.proximity(obstacle if self.gate.started is None else None)
         if obstacle is not None:
-            self.sync_brake()
             if self.gate.started is None:
-                rospy.logwarn_throttle(2, "起步区近障 %.2f m，保持停车等待清空", obstacle)
-            elif obstacle >= BODY_RADIUS:
-                self.gate.failure = "近处障碍距雷达 %.2f m，停车" % obstacle
-                return
+                self.sync_brake()
+                rospy.logwarn_throttle(2, "startup obstacle %.2f m; waiting for planning", obstacle)
             else:
-                rospy.logwarn_throttle(1, "未识别的近场点 %.2f m，暂停并保留未知点", obstacle)
-        if chassis is None or (self.gate.proximity_hold and not self.gate.requested):
+                rospy.logwarn_throttle(
+                    1, "external obstacle %.2f m; publish scan for local replanning", obstacle)
+        if chassis is None:
+            # 缺少可配对的底盘反馈时沿用 FAST-LIO 位姿，消息速度置零。
+            msg.twist.twist.linear.x = 0.0
+            msg.twist.twist.angular.z = 0.0
+            self.tf.publish(tf)
+            self.odom.publish(msg)
+            self.scan.publish(scan)
+            self.terrain_scan.publish(points(scan.header, raw[keep] @ self.basis.T))
+            self.sync_brake()
             return
         if error is not None:
-            rospy.loginfo("车体中心轨迹方向误差 %.1f°", math.degrees(error))
+            rospy.logwarn_throttle(
+                1, "车体中心轨迹与底盘航向偏差 %.1f°（仅记录）",
+                math.degrees(error),
+            )
         rospy.loginfo_throttle(1, "底盘航向 %.1f°  雷达相对偏角 %.1f°",
                                math.degrees(yaw), math.degrees(relative))
-        if error is not None and abs(error) > MAX_DIRECTION_ERROR:
-            self.gate.failure = "行驶方向与底盘航向相差 %.1f°" % math.degrees(error)
-            self.sync_brake()
-            return
         # ADEV 固定发布 sensor → vehicle；sensor 必须与底盘同向。
         # 实际雷达姿态单独保存在 lidar_head，地图点云保持原位。
         base = deepcopy(tf.transforms[0])
@@ -144,15 +167,34 @@ class Trial:
     def status(self, msg, key):
         g = self.gate
         if key == "session":
-            g.session = msg.data
-            if g.bound and g.session != g.bound:
-                g.failure = "底盘会话中断或变更"
+            if not msg.data:
+                g.session_lost(monotonic())
+                rospy.logwarn_throttle(2, "chassis link lost; waiting for reconnect")
                 self.sync_brake()
+                return
+            if g.session and g.bound and msg.data != g.bound:
+                g.session_restored(msg.data)
+                rospy.logwarn("chassis session recovered; waiting for fresh waypoint")
+            else:
+                g.session = msg.data
         else:
             g.mode = msg.data
             g.mode_at = monotonic()
             if g.mode != "auto":
                 self.sync_brake()
+
+    def joint_state(self, msg):
+        """Use the head joint directly instead of inferring it from lidar travel."""
+        try:
+            if "neck_yaw" not in msg.name:
+                return
+            i = msg.name.index("neck_yaw")
+            value = float(msg.position[i])
+            if math.isfinite(value):
+                self.head_yaw = value
+                self.head_yaw_at = monotonic()
+        except (ValueError, TypeError, IndexError):
+            return
 
     def feedback(self, msg):
         try:
@@ -170,14 +212,52 @@ class Trial:
     def goal(self, msg):
         if (self.gate.planning and not self.gate.finished and msg.header.frame_id == "map"
                 and fresh(msg, 2) and math.isfinite(msg.point.x) and math.isfinite(msg.point.y)):
+            # 转发新目标前先请求停车，等待后续路径回调。
+            self.gate.replanning_hold = True
+            self.sync_brake()
             self.target.publish(msg)
+
+    def vehicle_path(self, msg):
+        """Guard the path that actually drives pathFollower."""
+        if self.gate.started is None or self.gate.mode != "auto":
+            return
+        if not fresh(msg, 0.5) or len(msg.poses) < 2:
+            self.gate.bad_path_count += 1
+            self.gate.replanning_hold = True
+            self.sync_brake()
+            rospy.logwarn_throttle(
+                1, "ADEV 路径过期或点数不足（%d 点），暂停并等待更新", len(msg.poses))
+            return
+        self.gate.bad_path_count = 0
+        self.gate.replanning_hold = False
+        self.sync_brake()
+
+    def local_path(self, msg):
+        if self.gate.started is None or self.gate.mode != "auto":
+            return
+        if not fresh(msg, 1.0) or len(msg.poses) < 2:
+            # TARE 局部路线退化时与 ADEV 共用暂停标志。
+            self.gate.bad_path_count += 1
+            self.gate.replanning_hold = True
+            self.sync_brake()
+            rospy.logwarn_throttle(
+                1, "TARE 局部路线过期或点数不足（%d 点），等待更新", len(msg.poses))
+            return
+        self.gate.bad_path_count = 0
+        self.gate.replanning_hold = False
+        self.sync_brake()
 
     def finish(self, msg):
         # TARE 初始化只发占位目标。完成第一次正式规划后才发布探索状态。
         if msg.data:
-            self.gate.finished = True
-            self.sync_brake()
+            # 连续收到 3 次完成标志后结束本轮。
+            self.gate.finish_count += 1
+            if self.gate.finish_count >= 3:
+                self.gate.finished = True
+                self.sync_brake()
         else:
+            self.gate.finish_count = 0
+            self.gate.replanning_hold = True
             self.gate.planning = True
 
     def command(self, op):

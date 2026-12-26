@@ -15,6 +15,31 @@ class Gate:
         self.started = None
         self.proximity_hold = False
         self.clear_scans = 0
+        self.recovering = False
+        self.link_lost_at = None
+        self.elapsed_before_recovery = 0.0
+        self.finish_count = 0
+        self.replanning_hold = False
+        self.bad_path_count = 0
+
+    def session_lost(self, now):
+        """Pause safely for a transient chassis link loss."""
+        if self.started is not None:
+            self.elapsed_before_recovery += max(0.0, now - self.started)
+        self.recovering = True
+        self.link_lost_at = now
+        self.session = ""
+        self.bound = ""
+        self.requested = False
+        self.started = None
+
+    def session_restored(self, session):
+        """Accept a new chassis session and wait for a fresh resume handshake."""
+        self.session = session
+        self.bound = ""
+        self.requested = False
+        self.started = None
+        self.recovering = True
 
     def resume_result(self, reply):
         if reply.ok:
@@ -68,4 +93,5 @@ class Gate:
     @property
     def braking(self):
         return (self.started is None or self.mode != "auto" or self.finished
-                or bool(self.failure) or self.proximity_hold)
+                or bool(self.failure) or self.proximity_hold or self.recovering
+                or not self.session or self.replanning_hold)

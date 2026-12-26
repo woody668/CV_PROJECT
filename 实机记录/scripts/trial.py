@@ -213,6 +213,9 @@ def supervise(children, trial, duration, clock=None):
         stamp = clock() if clock else now
         if g.failure:
             raise RuntimeError(g.failure)
+        if g.recovering and g.link_lost_at is not None:
+            if now - g.link_lost_at > 10.0:
+                return "底盘会话恢复等待超过 10 秒"
         if g.finished:
             return "TARE 报告探索完成"
         if g.started is not None:
@@ -264,7 +267,10 @@ def run(cfg, args):
         try:
             if trial:
                 if trial.gate.started is not None:
-                    report["auto_mode_sec"] = round(monotonic() - trial.gate.started, 3)
+                    report["auto_mode_sec"] = round(
+                        trial.gate.elapsed_before_recovery + monotonic() - trial.gate.started, 3)
+                elif trial.gate.elapsed_before_recovery:
+                    report["auto_mode_sec"] = round(trial.gate.elapsed_before_recovery, 3)
                 report["stopped_by_feedback"] = trial.stop()
                 if not report["stopped_by_feedback"]:
                     report["stop_recheck"] = asyncio.run(read_stop_feedback(cfg["chassis_ip"]))

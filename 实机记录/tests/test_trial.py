@@ -125,13 +125,36 @@ class TestTrial(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertTrue(gate.braking)
 
-    def test_near_returns(self):
-        gate = ready()
-        gate.proximity(0.24)
-        for _ in range(4):
+    def test_near_returns_startup_hold_only(self):
+        gate = Gate()
+        gate.proximity(0.84)
+        self.assertTrue(gate.braking)
+        for _ in range(5):
             gate.proximity(None)
-            self.assertTrue(gate.braking)
-        gate.proximity(None)
+        self.assertFalse(gate.proximity_hold)
+        running = ready()
+        running.proximity(None)
+        self.assertFalse(running.proximity_hold)
+
+    def test_transient_chassis_session_recovery(self):
+        gate = ready()
+        gate.requested = True
+        gate.session = gate.bound = "old"
+        gate.session_lost(10.0)
+        self.assertTrue(gate.recovering)
+        self.assertAlmostEqual(gate.elapsed_before_recovery, 0.0)
+        self.assertTrue(gate.braking)
+        self.assertIsNone(gate.started)
+        gate.session_restored("new")
+        self.assertEqual(gate.session, "new")
+        self.assertFalse(gate.failure)
+        self.assertTrue(gate.recovering)
+        gate.replanning_hold = True
+        self.assertTrue(gate.braking)
+        gate.replanning_hold = False
+        gate.mode = "auto"
+        gate.started = 11.0
+        gate.recovering = False
         self.assertFalse(gate.braking)
 
     def test_only_retry_initial_standby(self):
@@ -184,12 +207,12 @@ class TestTrial(unittest.TestCase):
         p.match = Mock(return_value=np.array([True, False, False, False]))
         points = np.array([[x, 0, -0.3] for x in (0.2, 0.22, 0.24, 0.28)])
         keep, distance = p.inspect(points, np.eye(3), np.eye(3))
-        self.assertEqual(keep.tolist(), [False, True, True, True])
-        self.assertAlmostEqual(distance, 0.28)
+        self.assertEqual(keep.tolist(), [False, False, False, False])
+        self.assertIsNone(distance)
         keep, distance = p.inspect(points + [0.17, 0., 0.], np.eye(3), np.eye(3))
         self.assertTrue(keep.all())
         self.assertAlmostEqual(distance, 0.41)
-        self.assertEqual(p.match.call_count, 1)
+        self.assertEqual(p.match.call_count, 0)
 
     def test_recorded_returns_with_swivel_wall_and_unknown(self):
         import numpy as np
@@ -213,12 +236,12 @@ class TestTrial(unittest.TestCase):
                 self.assertIsNone(distance)
                 points = [[.21, y, -.9] for y in (-.02, 0., .02)]
                 keep, distance = p.inspect(np.vstack((delta, points)), *args)
-                self.assertEqual(keep.sum(), 3)
-                self.assertTrue(keep[-3:].all())
-                self.assertAlmostEqual(distance, math.hypot(.21, .02))
+                self.assertEqual(keep.sum(), 0)
+                self.assertIsNone(distance)
                 wall = [[.384, y, -.3] for y in (-.01, 0., .01)]
                 keep, distance = p.inspect(np.vstack((delta, wall)), *args)
-                self.assertTrue(keep.all())
+                self.assertEqual(keep[-3:].tolist(), [True, True, True])
+                self.assertFalse(keep[:-3].any())
                 self.assertAlmostEqual(distance, math.hypot(.384, .01))
                 keep, distance = p.inspect(np.array(wall), *args)
                 self.assertTrue(keep.all())
@@ -228,8 +251,13 @@ class TestTrial(unittest.TestCase):
                 if moved.sum() >= 3:
                     sparse = delta[moved][:3]
                     keep, distance = p.inspect(sparse, *args)
-                    self.assertTrue(keep.all())
-                    self.assertGreaterEqual(distance, .36)
+                    adjusted = sparse[:, :2] + [args[-1].real, args[-1].imag]
+                    outside = np.linalg.norm(adjusted, axis=1) >= .36
+                    self.assertEqual(keep.tolist(), outside.tolist())
+                    if outside.sum() >= 3:
+                        self.assertGreaterEqual(distance, .36)
+                    else:
+                        self.assertIsNone(distance)
 
     def test_heading_at_scan_wraps_at_pi(self):
         heading = ChassisHeading()
@@ -387,7 +415,7 @@ class TestTrial(unittest.TestCase):
             self.assertEqual(delay.call_count, 3)
 
     @unittest.skipUnless(ROS, "使用 Noetic 时加 --ros")
-    def test_odom_pause_and_no_restart_after_disconnect(self):
+    def test_odom_pause_and_resume_after_fresh_session_data(self):
         import manual_control as control
         clock = control.rospy.Time
         car = control.RobotControl.__new__(control.RobotControl)
@@ -396,6 +424,7 @@ class TestTrial(unittest.TestCase):
         car.last_odom = car.last_goal = 10.
         car.link_time, car.odom_stamp = 10.5, clock(10)
         car.pending_resume = None
+        car.start_auto = False
         car.output, car.goal, car.permit = Mock(), Mock(), Mock()
         goal = control.PointStamped()
         with car.cv, patch.object(control.time, "monotonic", return_value=10.65) as now, \
@@ -415,20 +444,21 @@ class TestTrial(unittest.TestCase):
             car.waypoint(goal)
             self.assertIsNone(car.pending_resume)
             car.goal.publish.assert_called_once_with(goal)
-            car.link_time, now.return_value = 12., 12.1
+            car.link_time, now.return_value = 10.5, 12.1
             car.expire()
-            self.assertEqual(car.mode, "standby")
+            self.assertEqual(car.mode, "auto")
             car.waypoint(goal)
-            self.assertEqual(car.mode, "standby")
+            self.assertEqual(car.mode, "auto")
             car.mode, car.pending_resume = "auto", clock(12)
-            car.last_odom, car.link_time = 12.05, 10.5
+            car.last_odom, car.link_time, car.odom_stamp = 12.05, 10.5, clock(12.05)
             car.chassis_session(control.String(data=""))
             car.chassis_session(control.String(data="replacement"))
             goal.header.stamp = clock(12.2)
             car.waypoint(goal)
-            self.assertEqual(car.mode, "standby")
+            self.assertEqual(car.mode, "auto")
             self.assertIsNone(car.pending_resume)
-            car.permit.publish.assert_called_with("")
+            self.assertEqual(car.goal.publish.call_count, 2)
+            car.goal.publish.assert_called_with(goal)
 
     @unittest.skipUnless(ROS, "使用 Noetic 时加 --ros")
     def test_controller_permit_and_stop(self):
@@ -482,8 +512,11 @@ class TestTrial(unittest.TestCase):
         node.sync_brake()
         node.status(ros.String(data="replacement"), "session")
         node.finish(ros.Bool(data=True))
-        self.assertTrue(node.gate.failure)
-        self.assertEqual([call.args[0] for call in node.brake.publish.call_args_list], [0, 2])
+        self.assertFalse(node.gate.finished)
+        node.finish(ros.Bool(data=True))
+        node.finish(ros.Bool(data=True))
+        self.assertTrue(node.gate.finished)
+        self.assertEqual([call.args[0] for call in node.brake.publish.call_args_list], [2])
 
     @unittest.skipUnless(ROS, "使用 Noetic 时加 --ros")
     def test_pair_callback(self):
@@ -498,6 +531,7 @@ class TestTrial(unittest.TestCase):
         node.proximity.inspect.return_value = (np.array([True]), None)
         node.last_brake, node.brake_lock = None, threading.Lock()
         node.yaw, node.basis = 0, None
+        node.head_yaw = node.head_yaw_at = None
         node.tf, node.odom, node.scan = Mock(), Mock(), Mock()
         stamp = ros.rospy.Time(1)
         odom = ros.Odometry(header=Header(stamp=stamp))
@@ -506,19 +540,25 @@ class TestTrial(unittest.TestCase):
         with patch.object(ros.rospy.Time, "now", return_value=stamp), \
                 patch.object(ros, "monotonic", return_value=10):
             node.pair(odom, cloud)
-            node.odom.publish.assert_not_called()
+            # FAST-LIO pose and points remain available while chassis feedback
+            # is absent; the motion component must be zero in that case.
+            self.assertEqual(node.odom.publish.call_count, 1)
+            self.assertEqual(node.odom.publish.call_args[0][0].twist.twist.linear.x, 0)
+            self.assertEqual(node.odom.publish.call_args[0][0].twist.twist.angular.z, 0)
             node.feedback(ros.String(data='{"pose":{"theta":1},"twist":{"linear":0.04,"angular":0.1}}'))
             node.pair(odom, cloud)
             self.assertEqual(node.odom.publish.call_args[0][0].twist.twist.linear.x, 0.04)
-            node.scan.publish.assert_called_once()
-            node.terrain_scan.publish.assert_called_once()
+            self.assertEqual(node.odom.publish.call_count, 2)
+            self.assertEqual(node.scan.publish.call_count, 2)
+            self.assertEqual(node.terrain_scan.publish.call_count, 2)
+            node.gate.session = node.gate.bound = "session"
             node.gate.started, node.gate.mode = 10, "auto"
             node.sync_brake()
             node.heading.update = Mock(return_value=(0, 0, math.radians(68)))
             node.pair(odom, cloud)
-            node.brake.publish.assert_called_with(2)
-            self.assertIn("行驶方向", node.gate.failure)
-            node.odom.publish.assert_called_once()
+            node.brake.publish.assert_called_with(0)
+            self.assertFalse(node.gate.failure)
+            self.assertEqual(node.odom.publish.call_count, 3)
 
     @unittest.skipUnless(ROS, "使用 Noetic 时加 --ros")
     def test_transform(self):

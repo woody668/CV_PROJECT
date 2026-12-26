@@ -1,30 +1,31 @@
-# Robot Autonomous Exploration
+# 机器人自主探索｜TARE 单车实机与 Garage 双车协同
 
-本仓库用于计算机视觉课程期末项目：复现和分析 TARE 单机器人自主探索系统，并实现 Garage 双机器人隔离、共享地图、前沿任务分配和异常接手。单车与双车共用 Woosh 底盘客户端。M4 已完成三套起点的九轮 Garage 配对复测，并保存双车轨迹回放。上游参考仓库作为并列依赖保留原始源码，课程功能、集成代码和文档集中在本仓库。
+计算机视觉课程项目。单车以 MID-360 和 FAST-LIO 建图定位，用 TARE 选择探索目标、ADEV 生成并跟踪局部路径，通过 Woosh WebSocket 控制底盘。双车在 Garage 仿真中实现隔离、共享地图、前沿任务分配和故障接手。
 
-## 文档
+## 结果与入口 · 2026-12-25
 
-- [单车实机记录](实机记录/README.md)：现场配置、静态采集、碰撞复盘与控制流程。
-- [摆头、提前停车及 0.3 / 0.5 rad/s 转向对比](实机记录/records/仿真回归_20261225/README.md)：历史数据复核和本机 Garage 回归。
-- 环境搭建：docs/环境搭建.md
-- 仿真操作：docs/仿真操作教程.md
-- [单车实机接入准备与底盘通信](docs/WebSocket底盘通信.md#单车实机接入准备)
-- [单车实机运行与数据记录](docs/实机数据记录.md)：部署位置、记录、查看与数据说明。
-- [实机一次性联通检查、自主运行与自动记录](实机记录/docs/08_自主探索.md)：限时任务由上层机运行，记录留在车载磁盘。
-- [底盘通信协议与实机验证清单](docs/WebSocket底盘通信.md)
-- [WebSocket 遥控](docs/WebSocket遥控.md)：Garage 中的 WASD 手动接管、待机与自主探索切换。
-- 自主探索评价：docs/评价方案.md（包含 Garage 基线批量运行命令）
-- [系统架构与双层 WebSocket 接口](docs/系统架构.md)
-- 源码导读：docs/源码导读.md
-- 实机部署接口：docs/实机部署接口分析.md
-- 协作约定：docs/协作约定.md
-- 多机器人协同探索设计：docs/多机器人协同探索设计.md
-- [Garage 动态障碍验收](docs/evidence/garage_dynamic_obstacle/README.md)
-- [Garage 目标导航与完整故障验收](docs/evidence/garage_ws_acceptance/README.md)
-- [M4 数据、配对分析与复测状态](docs/evidence/M4结果分析.md)
-- M1 双车隔离操作：docs/M1双车隔离操作.md
-- 双车共享地图、任务分配与接手演示见 [M2–M3 操作与验收](docs/双车协同探索操作.md)。
-- M1–M3 验收与 M4 复测状态见[多机器人阶段记录](docs/多机器人协同探索设计.md)。
+| 想看什么 | 从这里开始 |
+|---|---|
+| 实机效果 | [三轮实机对比](实机记录/docs/09_实机探索结果.md) · [点云、轨迹与逐轮数据](实机记录/records/README.md) · [42 轮筛选表](实机记录/records/trial_screen_20261225.csv) |
+| 设备交接 | [两份上层机说明与归档清单](实机记录/records/归档_20261225/README.md) · [实机控制与参数](实机记录/docs/08_自主探索.md) |
+| 传感器、碰撞与停车 | [实机记录](实机记录/README.md) · [历史碰撞及 Garage 回归](实机记录/records/仿真回归_20261225/README.md) |
+| 仿真评价 | [九轮正式配对结果](docs/evidence/M4结果分析.md) · [双车轨迹回放](docs/evidence/m4_garage_formal/garage-cooperative.gif) · [验收材料](docs/evidence/README.md) |
+| 安装与操作 | [环境搭建](docs/环境搭建.md) · [单车仿真](docs/仿真操作教程.md) · [双车操作](docs/双车协同探索操作.md) · [全部文档](docs/README.md) |
+| 阅读代码 | [系统架构](docs/系统架构.md) · [源码导读](docs/源码导读.md) · [脚本](scripts/README.md) · [协作约定](docs/协作约定.md) |
+
+**实机主样本**：22:00:35 自主模式 120.02 秒，底盘平移约 98.26 秒，反馈里程约 22.44 米。下图青色为降采样点云，橙色为定位轨迹。实机只验证了单车，历史运行出现过碰撞和长时间停留。
+
+![走廊实机轨迹与点云](实机记录/records/trial_20261225_220035_737117/preview.png)
+
+**Garage 仿真**：三套起点、三种方法、九轮正式复测。双车 cooperative 相对 nearest 的平均最小车距增加 0.620 m，体素并集平均减少 3.006 m³，三个配对未显示稳定覆盖收益。详细口径见[评价方案](docs/评价方案.md)。
+
+## 只看数据，无需机器人
+
+本仓库保存 4 cm 点云、轨迹、模式时间线、底盘反馈与统计；三份原始 ROS 录包约 16.20 GiB，留在上层机。安装 NumPy 后，在仓库根目录运行：
+
+```bash
+python -B 实机记录/scripts/verify_records.py
+```
 
 ## 项目布局
 
@@ -35,6 +36,9 @@ robot-exploration/
 ├── autonomous_exploration_development_environment/
 ├── tare_planner/
 └── CV_PROJECT/
+    ├── docs/                 # 设计、安装、仿真验收
+    ├── scripts/              # 构建、仿真、部署与记录
+    ├── 实机记录/             # 操作、实机代码、离线数据和交接
     └── src/
         ├── exploration_evaluation/
         ├── multi_robot/

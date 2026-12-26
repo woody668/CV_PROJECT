@@ -1,0 +1,19 @@
+﻿2026-12-25 22:00:35  |  trial_20261225_220035_737117
+来源：上层机 robot_exploration_records 下该轮 20261225_220037_873591/recovered.bag。
+只提取降采样点云、定位和统计数据，原始录包保留在上层机。
+
+查看
+preview.png：PPT 用俯视局部，青色为雷达点，橙线为定位轨迹。仅图中裁剪 X ∈ [-3,25]、Y ∈ [-3.8,3.8]、Z ∈ [-1.50,1.00] 米。点云文件保留整个观测范围。
+cloud_map_4cm.ply：二进制 XYZ，CloudCompare 可直接打开。/trial/terrain_scan 的 1220 帧共 5,165,385 个有限点，按 map 原点对齐 4 cm 立方网格，每格保留首个实测点，得到 569,355 点。保留了移动物体与可能的自身回波。
+trajectory_map.csv：/state_estimation 给出的 sensor 在 map 下的 1220 个位姿，位置单位米，姿态四元数顺序 x,y,z,w。stamp_sec 为消息头 Unix 秒，elapsed_sec 从首帧算起，bag_time_sec 为录入时间。CSV 导入 CloudCompare 时将 x_m、y_m、z_m 指定为 XYZ。传感器与底盘中心可能有偏移。
+两者同在 map 下，可直接叠加。无需再按位姿旋转或平移点云。未降采样的逐帧回放和重新运行 FAST-LIO 仍需原始录包。
+
+Python 数据
+map_4cm.npz 用 numpy.load 读取。pose_xyz_xyzw 为 N×7 位姿；pose_times_ns 和 scan_times_ns 两列依次为消息头、录入时间（Unix 纳秒），两种消息头时间逐帧一致。points_xyz 与 PLY 顺序一致；scan_index 为该点首次被保留的扫描帧下标（从 0 开始）；voxel_hits 为对应体素总观测点数。leaf_m 为网格边长。
+result.json、summary.json、timeline.csv 为实验结果、统计和消息时间线。自动模式 120.02 秒；定位首末帧相隔 121.90 秒，含模式切换附近的记录。底盘反馈速度积分估算 22.438 米；定位起终点水平直线距离 21.20 米，两者口径不同。
+
+配套文件核对
+timeline.csv 为定位和模式时间线，定位 XYZ 与 trajectory_map.csv 一致。点云 PLY 与 NPZ 中的 points_xyz 逐点相同。metadata.json 来自上层机录制目录。
+timeline.csv、summary.json、result.json 均来自上层机的原始记录。
+motion.json 中 feedback 为 [录入时间纳秒, 线速度 m/s, 角速度 rad/s]；modes 与 paths 分别为带录入时间的控制模式和局部路径点数。upper_slice.png 仅显示 map 坐标 Z 在 0.25–1.00 米间的点，便于观察墙体。
+本地为提取数据，不含原始 ROS bag、逐帧原始雷达或 IMU。

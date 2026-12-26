@@ -1,0 +1,17 @@
+﻿trial_20261225_213540_372709
+来源：trial_20261225_213540_372709/20261225_213542_360298/recovered.bag
+自主模式时长取自原始 result.json。
+自主模式 120.008 秒，反馈线速度绝对值超过 0.01 m/s 的累计时间 48.579 秒。按底盘反馈估算 9.754 米；跳过超过 0.5 秒的反馈间隔，跳过时长合计 3.091 秒。定位起终点平面距离 8.515 米。
+定位最大相邻时间间隔 0.103 秒，最大相邻平面位移 0.053 米。单点局部路径消息 251 / 1222，用于反映局部规划状态，不能直接等同于停车时长。
+
+trajectory_map.csv：/state_estimation 中 sensor 在 map 下的三维位置（米）和姿态（四元数 xyzw），1222 帧。stamp_sec 是消息头时间，elapsed_sec 从第一帧开始，bag_time_sec 是录入时间。
+cloud_map_4cm.ply：/trial/terrain_scan 的 1222 帧共 5,064,118 个有限点，在 map 下按 4 cm 体素保留每格首个点，得到 377,851 个点，可在 CloudCompare 中直接打开。与轨迹同系，每帧时间戳已逐一核对。数据含人和机器人自身等回波，适合展示，未作测绘精度标定。
+map_4cm.npz：pose_xyz_xyzw、points_xyz 分别为轨迹和点云；pose_times_ns、scan_times_ns 的两列依次为消息头和录入时间（Unix 纳秒）。scan_index 为点所属的帧下标，从 0 开始；voxel_hits 为体素累计点数。
+motion.json：feedback 为底盘反馈 [录入时间纳秒, 线速度 m/s, 角速度 rad/s]；modes、paths 依次记录控制模式、局部路径点数及其录入时间。原始 bag 仍在上层机。
+preview.png：俯视图，青色显示局部雷达点云，橙色为传感器定位轨迹。仅绘图时裁剪到走廊附近，Z 在 −1.50 至 1.00 米之间。
+upper_slice.png：同一轨迹叠加 map 坐标 Z 为 0.25–1.00 米的高处切片，用于查看墙面轮廓。图中空白区域可能缺少该高度的回波，不能据此判断可通行性。
+
+配套文件核对
+timeline.csv 为定位和模式时间线，定位 XYZ 与 trajectory_map.csv 一致。点云 PLY 与 NPZ 中的 points_xyz 逐点相同。metadata.json 来自上层机录制目录。
+timeline.csv、summary.json、result.json 均来自上层机的原始记录。
+本地为提取数据，不含原始 ROS bag、逐帧原始雷达或 IMU。

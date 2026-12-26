@@ -161,7 +161,11 @@ class RobotControl:
     def expire(self):
         now = time.monotonic()
         if self.require_link and self.link and now - self.link_time > 1.0:
-            self.standby()
+            # 底盘链路超时，挂起输出并等待新的目标。
+            if self.pending_resume is None:
+                self.pending_resume = rospy.Time.now()
+                self.output(hold=True)
+                rospy.logwarn("底盘会话超时，暂停控制输出")
             self.link = ""
             self.pad_ready = False
         if self.mode == "manual" and (now >= self.lease_end or now - self.last_odom > 0.5):
@@ -172,13 +176,16 @@ class RobotControl:
         elif self.mode == "auto":
             gap = now - self.last_odom
             if now - self.last_goal > 5 or gap > (1.2 if self.require_link else 0.5):
-                rospy.logwarn("自主转待机：距上次定位 %.3f s，距上次目标 %.3f s", gap, now - self.last_goal)
-                self.standby()
+                # 保持自主模式，等待新定位和新目标。
+                if self.pending_resume is None:
+                    self.pending_resume = rospy.Time.now()
+                    self.output(hold=True)
+                    rospy.logwarn("定位已间隔 %.3f s，目标已间隔 %.3f s，暂停并等待更新",
+                                  gap, now - self.last_goal)
             elif gap > 0.5 and self.pending_resume is None:
-                # 短时丢帧仍立即停车。保留当前会话，复用等待新目标的流程。
                 self.pending_resume = rospy.Time.now()
                 self.output(hold=True)
-                rospy.logwarn("定位间隔 %.3f s，停车等待新的定位和目标", gap)
+                rospy.logwarn("定位已间隔 %.3f s，暂停并等待更新", gap)
         elif self.mode == "navigate" and now - self.last_odom > 0.5:
             self.standby()
 

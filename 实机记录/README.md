@@ -1,5 +1,7 @@
 # 单车自主探索与实机记录
 
+**2026-12-25 已完成数据交接。** 先看[三轮结果与累计里程](docs/09_实机探索结果.md)，再打开[数据目录](records/README.md)。主样本约 22.44 m。三份 ROS 原包保留在上层机，其他轮次的归档情况见[交接清单](records/归档_20261225/README.md)。
+
 | 目的 | 入口 |
 |---|---|
 | 核对提前停车、摆头与转速 | [离线回归结果与复现命令](records/仿真回归_20261225/README.md) |
@@ -13,8 +15,8 @@
 
 - **实机**：上层机的 [trial.sh](scripts/trial.sh) 管理服务，[trial.py](scripts/trial.py) 负责预检、启动、计时、停车与归档。上层机直接和底盘通过 Woosh WebSocket 通信。SSH 可断开，若两者靠笔记本热点通信，热点仍须在覆盖范围内。
 - **仿真**：[check_trial.sh](../scripts/check_trial.sh) 使用独立 ROS Master、Gazebo 和本地模拟底盘，复用实机的控制、规划和停车流程，不读取现场 IP。
-- **定位与转头**：[trial_heading.py](scripts/trial_heading.py) 跟踪车头方向并在停车后估算安装关系，[trial_ros.py](scripts/trial_ros.py) 发布姿态并接入规划，[trial_proximity.py](scripts/trial_proximity.py) 用固定回波模板区分车身和周边障碍。参阅[如何读角度与偏移](docs/08_自主探索.md#哪些数据可以自动取得)。
-- **看结果**：实机先看每轮 `result.json` 的原因、停车反馈和归档状态，再看实际移动时间和单点路径数。仿真结果单独保存，不能用自主模式持续时间代替车辆移动时间。
+- **定位与转头**：[trial_heading.py](scripts/trial_heading.py) 跟踪车头方向并在停车后估算安装关系，[trial_ros.py](scripts/trial_ros.py) 发布姿态并接入规划，[trial_proximity.py](scripts/trial_proximity.py) 按参考半径过滤近身回波，ADEV 另有车体外廓补丁。参阅[如何读角度与偏移](docs/08_自主探索.md#哪些数据可以自动取得)。
+- **看结果**：22:23 轮次使用重建摘要，其余有原始结果的轮次先看每轮 `result.json` 的原因、停车反馈和归档状态，再看实际移动时间和单点路径数。仿真结果单独保存，不能用自主模式持续时间代替车辆移动时间。
 
 ## 12 月 20 日：静态三阶段数据
 
