@@ -61,57 +61,56 @@ def verify(args):
     start_travel = first['travel_m']
     snapshots['exploring'] = mon.until(lambda r: dual(r) and r['known_cells'] > first['known_cells']
                                         and all(a-b > 1 for a,b in zip(r['travel_m'],start_travel)))
-    if args.policy == 'cooperative':
-        cmd = rospy.ServiceProxy('/robot_1/robot_control/command', Control)
-        def op(action):
-            result = cmd('team_verify', action, 0, 0, 0, 0)
-            assert result.ok, result
-        op('acquire')
-        try:
-            limit = time.monotonic()+10
-            while time.monotonic()<limit:
-                op('stop')
-                row = mon.last
-                if row['robots']['robot_1']['mode']=='manual' and row['robots']['robot_1']['task'] is None:
-                    snapshots['manual'] = row
-                    break
-                time.sleep(.08)
-            assert 'manual' in snapshots
-        finally:
-            op('release')
-        snapshots['standby'] = mon.until(lambda r:r['robots']['robot_1']['mode']=='standby'
-                                          and r['robots']['robot_2']['task'] is not None)
-        op('resume')
-        snapshots['resumed'] = mon.until(dual)
-        # Freeze only the local scan-at-time producer, keeping the base watchdog alive.
-        master = rosgraph.Master('/team_check')
-        uri = master.lookupNode('/robot_1/sensorScanGeneration')
-        proxy = xmlrpc.client.ServerProxy(uri)
-        code, _, pid = proxy.getPid('/team_check')
-        assert code == 1
-        os.kill(pid, signal.SIGSTOP)
-        try:
-            snapshots['offline'] = mon.until(lambda r:r['robots']['robot_1']['mode']=='offline'
-                                             and r['robots']['robot_1']['task'] is None
-                                             and r['robots']['robot_2']['task'] is not None)
-            then = snapshots['offline']['travel_m'][1]
-            snapshots['peer_continues'] = mon.until(lambda r:r['travel_m'][1] > then+.4)
-        finally:
-            os.kill(pid, signal.SIGCONT)
-        snapshots['recovered'] = mon.until(dual)
-        for key in ('manual', 'offline'):
-            row = snapshots[key]
-            peer = row['robots']['robot_2']
-            # The same task ID must be released and acquired in the decision log.
-            relevant = [d for d in mon.history if d['stamp'] <= row['stamp']
-                        and row['stamp'] - d['stamp'] < 2.5]
-            assert any(
-                d['robots']['robot_2']['reason'] == 'handoff'
-                and any(e == dict(robot='robot_1', task=peer['task'], change='release')
-                        for e in d['events'])
-                and d['robots']['robot_2']['task'] == peer['task']
-                for d in relevant
-            ), row
+    cmd = rospy.ServiceProxy('/robot_1/robot_control/command', Control)
+    def op(action):
+        result = cmd('team_verify', action, 0, 0, 0, 0)
+        assert result.ok, result
+    op('acquire')
+    try:
+        limit = time.monotonic()+10
+        while time.monotonic()<limit:
+            op('stop')
+            row = mon.last
+            if row['robots']['robot_1']['mode']=='manual' and row['robots']['robot_1']['task'] is None:
+                snapshots['manual'] = row
+                break
+            time.sleep(.08)
+        assert 'manual' in snapshots
+    finally:
+        op('release')
+    snapshots['standby'] = mon.until(lambda r:r['robots']['robot_1']['mode']=='standby'
+                                      and r['robots']['robot_2']['task'] is not None)
+    op('resume')
+    snapshots['resumed'] = mon.until(dual)
+    # Freeze only the local scan-at-time producer, keeping the base watchdog alive.
+    master = rosgraph.Master('/team_check')
+    uri = master.lookupNode('/robot_1/sensorScanGeneration')
+    proxy = xmlrpc.client.ServerProxy(uri)
+    code, _, pid = proxy.getPid('/team_check')
+    assert code == 1
+    os.kill(pid, signal.SIGSTOP)
+    try:
+        snapshots['offline'] = mon.until(lambda r:r['robots']['robot_1']['mode']=='offline'
+                                         and r['robots']['robot_1']['task'] is None
+                                         and r['robots']['robot_2']['task'] is not None)
+        then = snapshots['offline']['travel_m'][1]
+        snapshots['peer_continues'] = mon.until(lambda r:r['travel_m'][1] > then+.4)
+    finally:
+        os.kill(pid, signal.SIGCONT)
+    snapshots['recovered'] = mon.until(dual)
+    for key in ('manual', 'offline'):
+        row = snapshots[key]
+        peer = row['robots']['robot_2']
+        # The same task ID must be released and acquired in the decision log.
+        relevant = [d for d in mon.history if d['stamp'] <= row['stamp']
+                    and row['stamp'] - d['stamp'] < 2.5]
+        assert any(
+            d['robots']['robot_2']['reason'] == 'handoff'
+            and any(e == dict(robot='robot_1', task=peer['task'], change='release')
+                    for e in d['events'])
+            and d['robots']['robot_2']['task'] == peer['task']
+            for d in relevant
+        ), row
     assert all(r['unique'] for r in mon.history)
     data = dict(policy=args.policy, samples=len(mon.history), unique_all=True,
                 snapshots=snapshots, decisions=mon.history)
@@ -124,7 +123,7 @@ def verify(args):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
-    parser.add_argument('policy', choices=['nearest','cooperative'])
+    parser.add_argument('policy', choices=['cooperative'])
     parser.add_argument('output')
     rospy.init_node('verify_team')
     verify(parser.parse_args())

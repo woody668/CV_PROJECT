@@ -6,6 +6,7 @@ registered_scan 已经由 ADEV/课程桥接器注册到 map 坐标系，因此�
 """
 
 import csv
+import numpy as np
 import datetime
 import json
 import math
@@ -14,7 +15,7 @@ import threading
 import time
 
 import rospy
-from nav_msgs.msg import Odometry
+from nav_msgs.msg import Odometry, OccupancyGrid
 from sensor_msgs import point_cloud2
 from sensor_msgs.msg import PointCloud2
 from std_msgs.msg import String
@@ -51,6 +52,10 @@ class Metrics:
         self.distance = {name: 0.0 for name in self.names}
         self.last_cloud_stamp = {}
         self.status = {}
+        self.combined = set()
+        self.map = None
+        self.cloud_file = None
+        self.decisions = []
         self.status_events = 0
         self.finished = False
         self.wait_seconds = 0.0
@@ -66,12 +71,22 @@ class Metrics:
         base = os.path.expanduser(rospy.get_param("~output_dir", "~/.ros/exploration_evaluation"))
         self.run_dir = os.path.join(base, self.run_id)
         os.makedirs(self.run_dir, exist_ok=False)
+        if len(self.names) == 2:
+            self.cloud_file = open(os.path.join(self.run_dir, "scans.f32"), "xb")
+            self.index_file = open(os.path.join(self.run_dir, "frames.csv"), "x", newline="")
+            self.index = csv.writer(self.index_file)
+            self.index.writerow(["sec","robot","offset_points","count"])
+            self.trajectory = open(os.path.join(self.run_dir, "trajectory.csv"), "x", newline="")
+            self.tracks = csv.writer(self.trajectory)
+            self.tracks.writerow(["sec","robot","x","y","z","qx","qy","qz","qw"])
+            self.recording = not rospy.get_param("~release_from_standby", False)
+            rospy.Subscriber("/team/map", OccupancyGrid, self.map_cb, queue_size=1)
         self.csv_file = open(os.path.join(self.run_dir, "timeseries.csv"), "w", newline="", encoding="utf-8")
         self.csv = csv.DictWriter(self.csv_file, fieldnames=[
             "elapsed_sim_time_sec", "wall_elapsed_sec", "union_voxels", "union_volume_m3",
             "overlap_voxels", "overlap_ratio", "distance_total_m", "distance_robot_1_m",
             "distance_robot_2_m", "new_volume_per_meter_m3", "min_separation_m",
-            "waiting_seconds", "status_events", "known_cells", "frontiers",
+            "waiting_seconds", "status_events", "known_cells", "frontiers", "reachable",
         ])
         self.csv.writeheader()
         self.metadata = {
@@ -143,6 +158,11 @@ class Metrics:
             self.distance = dict.fromkeys(self.names, 0.0)
             self.wait_seconds = 0.0
             self.status_events = 0
+            self.metadata["sim_start_time"] = self.sim_start_time
+            self.decisions.clear()
+            self.combined.clear()
+            self.recording = True
+            self.min_separation = None
             for cells in self.voxels.values():
                 cells.clear()
         for prefix in prefixes:
@@ -151,21 +171,36 @@ class Metrics:
             if not result.ok:
                 raise RuntimeError("启动探索失败 " + prefix + " " + result.error)
 
+    def map_cb(self, message):
+        self.map = message
+
     def cloud_cb(self, message, name):
         stamp = message.header.stamp.to_sec()
         with self.lock:
-            if stamp and stamp <= self.last_cloud_stamp.get(name, -1):
+            if self.finished or stamp and stamp <= self.last_cloud_stamp.get(name, -1):
                 return
             self.last_cloud_stamp[name] = stamp
             target = self.voxels[name]
-            for x, y, z in point_cloud2.read_points(message, field_names=("x", "y", "z"), skip_nans=True):
+            points = list(point_cloud2.read_points(message, ("x","y","z"), skip_nans=True))
+            if self.cloud_file and self.recording:
+                self.index.writerow([stamp-self.sim_start_time, name, self.cloud_file.tell()//12, len(points)])
+                self.cloud_file.write(np.asarray(points, dtype="<f4").tobytes())
+            for x, y, z in points:
                 if self.z_min <= z <= self.z_max:
-                    target.add((math.floor(x / self.resolution), math.floor(y / self.resolution), math.floor(z / self.resolution)))
+                    key = (math.floor(x/self.resolution), math.floor(y/self.resolution), math.floor(z/self.resolution))
+                    target.add(key)
+                    self.combined.add(key)
 
     def odom_cb(self, message, name):
         p = message.pose.pose.position
         now = (float(p.x), float(p.y), float(p.z))
         with self.lock:
+            if self.finished:
+                return
+            if self.cloud_file and self.recording:
+                q = message.pose.pose.orientation
+                self.tracks.writerow([message.header.stamp.to_sec()-self.sim_start_time, name,
+                                      *now, q.x, q.y, q.z, q.w])
             previous = self.last_poses.get(name)
             if previous is not None:
                 self.distance[name] += math.hypot(now[0] - previous[0], now[1] - previous[1])
@@ -185,6 +220,7 @@ class Metrics:
             self.accumulate_wait(rospy.get_time())
             self.status = value
             self.status_events += len(value.get("events", []))
+            self.decisions.append(value)
 
     def accumulate_wait(self, now):
         elapsed = max(0.0, now - self.last_status_time)
@@ -198,8 +234,8 @@ class Metrics:
         with self.lock:
             sim_time = rospy.get_time()
             sets = list(self.voxels.values())
-            union = set().union(*sets) if sets else set()
-            overlap = len(sets[0] & sets[1]) if len(sets) >= 2 else 0
+            union = self.combined
+            overlap = sum(map(len, sets))-len(union) if len(sets) == 2 else 0
             union_volume = len(union) * self.resolution ** 3
             total_distance = sum(self.distance.values())
             waiting = self.accumulate_wait(sim_time)
@@ -215,6 +251,7 @@ class Metrics:
                 "new_volume_per_meter_m3": union_volume / total_distance if total_distance > 1e-9 else 0.0,
                 "min_separation_m": self.min_separation,
                 "waiting_seconds": waiting, "status_events": self.status_events,
+                "reachable": self.status.get("reachable"),
                 "known_cells": self.status.get("known_cells"), "frontiers": self.status.get("frontiers"),
             }
 
@@ -226,7 +263,13 @@ class Metrics:
             self.csv.writerow({key: ("" if value is None else value) for key, value in row.items()})
             self.csv_file.flush()
             self.sample_count += 1
-            if row["elapsed_sim_time_sec"] >= self.sim_budget:
+            if self.cloud_file:
+                for output in (self.index_file, self.trajectory, self.cloud_file):
+                    output.flush()
+            if len(self.names) == 2 and self.status.get("complete") and len(self.decisions) >= 2:
+                self.finish_reason = "reachable_frontiers_exhausted"
+                rospy.signal_shutdown(self.finish_reason)
+            elif row["elapsed_sim_time_sec"] >= self.sim_budget:
                 self.finish_reason = "sim_time_budget_reached"
                 rospy.signal_shutdown(self.finish_reason)
 
@@ -246,6 +289,18 @@ class Metrics:
                 "status": self.status,
             })
             self.csv_file.close()
+            if self.cloud_file:
+                for fh in (self.index_file, self.trajectory, self.cloud_file):
+                    fh.close()
+                grid = self.map
+                if grid is not None:
+                    info = grid.info
+                    np.savez_compressed(os.path.join(self.run_dir, "map.npz"),
+                        occupancy=np.asarray(grid.data, dtype=np.int8).reshape(info.height,info.width),
+                        resolution=info.resolution, origin=[info.origin.position.x, info.origin.position.y])
+            if self.decisions:
+                with open(os.path.join(self.run_dir, "team-status.json"), "x", encoding="utf-8") as output:
+                    json.dump(self.decisions, output, ensure_ascii=False, separators=(",", ":"))
             with open(os.path.join(self.run_dir, "summary.json"), "w", encoding="utf-8") as output:
                 json.dump(summary, output, ensure_ascii=False, indent=2, allow_nan=False)
                 output.write("\n")

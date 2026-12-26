@@ -11,12 +11,10 @@
   <group unless="$(eval arg('method') == 'single_tare')">
     <include file="$(find multi_robot)/launch/explore.launch">
       <arg name="start_auto" value="false"/>
-      <arg name="policy" value="$(arg method)"/>
       <arg name="max_speed" value="2.0"/>
+      <arg name="team_speed_fraction" value="1.0"/>
       <arg name="robot_1_y" value="$(arg y1)"/>
       <arg name="robot_2_y" value="$(arg y2)"/>
     </include>
-    <param name="robot_1/manual_control/team_speed_fraction" value="1.0"/>
-    <param name="robot_2/manual_control/team_speed_fraction" value="1.0"/>
   </group>
 </launch>

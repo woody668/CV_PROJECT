@@ -1,0 +1,140 @@
+{
+  "run_id": "m4_cooperative_02",
+  "scenario": "garage",
+  "method": "cooperative",
+  "random_seed_label": "pair_02",
+  "robot_names": [
+    "robot_1",
+    "robot_2"
+  ],
+  "voxel_resolution_m": 0.3,
+  "z_filter_m": [
+    -2.0,
+    3.0
+  ],
+  "sample_rate_hz": 1.0,
+  "sim_time_budget_sec": 60.0,
+  "adev_commit": "bf0cba71365271ebff09831a05afd78578150300",
+  "tare_commit": "44500592b86138257273e0cab264e6a847ccefc7",
+  "started_at_utc": "2026-12-26T04:15:34.713631+00:00",
+  "topics": {
+    "robot_1": {
+      "scan": "/robot_1/registered_scan",
+      "odom": "/robot_1/state_estimation_at_scan"
+    },
+    "robot_2": {
+      "scan": "/robot_2/registered_scan",
+      "odom": "/robot_2/state_estimation_at_scan"
+    },
+    "team_status": "/team/status"
+  },
+  "interpretation": {
+    "union_volume_m3": "所有机器人在 map 坐标系中观测到的体素并集体积。",
+    "overlap_ratio": "交集体素数除以并集体素数，表示重复观测比例。",
+    "new_volume_per_meter_m3": "本轮并集体积增量除以团队累计路程。",
+    "min_separation_m": "按里程计采样得到的两车最小平面距离，不能替代 Gazebo 接触事件。"
+  },
+  "start_poses": {
+    "robot_1": [
+      0.0,
+      -1.25,
+      0.75
+    ],
+    "robot_2": [
+      0.0,
+      1.25,
+      0.75
+    ]
+  },
+  "speed_settings": {
+    "/robot_1": {
+      "max_speed_mps": 2.0,
+      "chassis_limit_mps": 2.0,
+      "speed_fraction": 1.0
+    },
+    "/robot_2": {
+      "max_speed_mps": 2.0,
+      "chassis_limit_mps": 2.0,
+      "speed_fraction": 1.0
+    }
+  },
+  "elapsed_sim_time_sec": 60.043,
+  "wall_elapsed_sec": 83.444321,
+  "union_voxels": 62152,
+  "union_volume_m3": 1678.1039999999998,
+  "overlap_voxels": 11661,
+  "overlap_ratio": 0.1876206719011456,
+  "distance_total_m": 178.99157047173503,
+  "distance_robot_1_m": 93.30732722454796,
+  "distance_robot_2_m": 85.68424324718706,
+  "new_volume_per_meter_m3": 9.375324187487326,
+  "min_separation_m": 2.351491720610131,
+  "waiting_seconds": 0.0,
+  "status_events": 61,
+  "known_cells": 24478,
+  "frontiers": 71,
+  "finished_at_utc": "2026-12-26T04:16:58.159591+00:00",
+  "finish_reason": "sim_time_budget_reached",
+  "sample_count": 60,
+  "observed_voxels_by_robot": {
+    "robot_1": 37644,
+    "robot_2": 36169
+  },
+  "status": {
+    "stamp": 61.357,
+    "policy": "cooperative",
+    "map_version": 228,
+    "revision": 49,
+    "known_cells": 24478,
+    "frontiers": 71,
+    "events": [
+      {
+        "robot": "robot_1",
+        "task": 416,
+        "change": "reassign"
+      }
+    ],
+    "robots": {
+      "robot_1": {
+        "mode": "auto",
+        "task": 430,
+        "reason": "assign",
+        "pose": [
+          61.87089538574219,
+          -12.216437339782715,
+          0.8773403167724609
+        ],
+        "goal": [
+          61.65,
+          -20.25
+        ],
+        "route_m": 8.105553651663778,
+        "waypoint": [
+          61.764941697450595,
+          -17.146574168833837
+        ],
+        "visible_cells": 1332
+      },
+      "robot_2": {
+        "mode": "auto",
+        "task": 408,
+        "reason": "retain",
+        "pose": [
+          21.0300235748291,
+          66.96017456054688,
+          0.8771010637283325
+        ],
+        "goal": [
+          27.75,
+          66.75
+        ],
+        "route_m": 11.236242751711979,
+        "waypoint": [
+          24.928445413949085,
+          70.3246526920892
+        ],
+        "visible_cells": 1194
+      }
+    }
+  }
+}

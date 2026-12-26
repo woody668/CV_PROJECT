@@ -21,6 +21,11 @@ class Grid:
         self.radius = radius
         self.votes = np.zeros((side, side), np.int16)
         self.version = 0
+        # Same range as the map. Precompute the rays once for all candidate views.
+        angles = np.deg2rad(np.arange(0, 360, 2))[:, None]
+        steps = np.arange(1, int(radius / resolution) + 1)
+        self.rays = (np.rint(np.sin(angles)*steps).astype(int),
+                     np.rint(np.cos(angles)*steps).astype(int))
 
     def cell(self, x, y):
         return (math.floor(y / self.res) + self.side // 2,
@@ -33,6 +38,11 @@ class Grid:
 
     def inside(self, cell):
         return all(0 <= value < self.side for value in cell)
+
+    def waypoint(self, route, lookahead):
+        start, bend = self.xy(route[0]), self.xy(route[1])
+        fraction = min(1., lookahead / math.dist(start, bend))
+        return tuple(a+(b-a)*fraction for a,b in zip(start, bend))
 
     def update(self, origin, points, peer):
         # Garage sensor height 0.75 m. Cast each azimuth only to its
@@ -88,9 +98,20 @@ class Grid:
         safe = (self.votes < 0) & (clearance > .52)
         return safe, clearance
 
+    def visible_unknown(self, center):
+        y, x = self.rays[0] + center[0], self.rays[1] + center[1]
+        inside = (y >= 0) & (y < self.side) & (x >= 0) & (x < self.side)
+        values = np.ones(y.shape, self.votes.dtype)
+        values[inside] = self.votes[y[inside], x[inside]]
+        visible = (values == 0) & ~np.maximum.accumulate(values > 0, axis=1)
+        return set(zip(y[visible].tolist(), x[visible].tolist()))
+
     def frontiers(self, safe):
         unknown = (self.votes == 0).astype('uint8')
-        edge = safe & (cv2.dilate(unknown, np.ones((3, 3), np.uint8)) > 0)
+        # Ignore narrow holes in otherwise surveyed floor and speckle behind columns.
+        kernel = np.ones((3, 3), np.uint8)
+        open_unknown = cv2.morphologyEx(unknown, cv2.MORPH_OPEN, kernel)
+        edge = safe & (cv2.dilate(open_unknown, kernel) > 0)
         # Split long continuous fronts into assignable observation patches.
         blocks = {}
         for row, col in zip(*np.nonzero(edge)):
@@ -107,16 +128,8 @@ class Grid:
                     continue
                 cy, cx = np.mean(group, axis=0)
                 center = min(group, key=lambda p: (p[0]-cy)**2 + (p[1]-cx)**2)
-                visible = set()
-                for angle in range(0, 360, 10):
-                    ux, uy = math.cos(math.radians(angle)), math.sin(math.radians(angle))
-                    for step in range(1, 11):
-                        p = (round(center[0]+uy*step), round(center[1]+ux*step))
-                        if not self.inside(p) or self.votes[p] > 0:
-                            break
-                        if self.votes[p] == 0:
-                            visible.add(p)
-                if visible:
+                visible = self.visible_unknown(center)
+                if len(visible)*self.res**2 >= 4.0:
                     result.append(Frontier(center, set(group), visible))
         return result
 
@@ -144,3 +157,62 @@ def routes(safe, start, goals):
                 parent[p] = cell
                 queue.append(p)
     return found
+
+
+def clear_line(safe, start, end):
+    """Check every cell crossed between cell centres, including both sides of corners."""
+    y, x = start
+    dy, dx = abs(end[0]-y), abs(end[1]-x)
+    sy, sx = (1 if end[0] > y else -1), (1 if end[1] > x else -1)
+    ty, tx = dx, dy
+    while (y, x) != end:
+        if tx == ty and not (safe[y+sy, x] and safe[y, x+sx]):
+            return False
+        step_y, step_x = ty <= tx, tx <= ty
+        if step_y:
+            y += sy
+            ty += 2*dx
+        if step_x:
+            x += sx
+            tx += 2*dy
+        if not safe[y, x]:
+            return False
+    return True
+
+
+def shortcuts(safe, path):
+    """Pull a grid path taut, retaining the necessary bends around walls."""
+    bends = [path[0]]
+    i = 0
+    while i < len(path)-1:
+        # Long return paths can span hundreds of cells. Probe at increasing
+        # distances, then refine the last unobstructed segment.
+        j = i+1
+        while j < len(path)-1:
+            end = min(len(path)-1, i+2*(j-i))
+            if clear_line(safe, path[i], path[end]):
+                j = end
+                continue
+            while end-j > 1:
+                mid = (end+j)//2
+                if clear_line(safe, path[i], path[mid]):
+                    j = mid
+                else:
+                    end = mid
+            break
+        bends.append(path[j])
+        i = j
+    return bends
+
+
+def trace(bends):
+    """Dense cells for the passage manager, also when a shortcut crosses a corridor."""
+    result = [bends[0]]
+    for (y,x), (v,u) in zip(bends, bends[1:]):
+        n = max(abs(v-y), abs(u-x))
+        result.extend((round(y+(v-y)*i/n), round(x+(u-x)*i/n)) for i in range(1, n+1))
+    return result
+
+
+def length(path):
+    return sum(math.dist(a, b) for a, b in zip(path, path[1:]))

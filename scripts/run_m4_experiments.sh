@@ -4,12 +4,13 @@ set -eo pipefail
 WORKSPACE="$HOME/projects/robot-exploration"
 COURSE="$WORKSPACE/CV_PROJECT"
 OUTPUT_DIR="${1:-$HOME/.ros/exploration_evaluation/m4_$(date +%Y%m%dT%H%M%S)}"
-REPETITIONS="${2:-3}"
-BUDGET_SEC="${3:-60}"
+REPETITIONS="${2:-1}"
+BUDGET_SEC="${3:-600}"
+MODE="${4:-cooperative}"
 ADEv_COMMIT="$(git -C "$WORKSPACE/autonomous_exploration_development_environment" rev-parse HEAD)"
 TARE_COMMIT="$(git -C "$WORKSPACE/tare_planner" rev-parse HEAD)"
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
-  echo "用法：run_m4_experiments.sh [输出目录] [每组轮数=3] [每轮秒数=60]"
+  echo "用法：run_m4_experiments.sh [输出目录] [轮数=1] [秒数上限=600] [cooperative|single_tare]"
   exit 0
 fi
 mkdir -p "$OUTPUT_DIR/logs"
@@ -21,7 +22,7 @@ source "$WORKSPACE/autonomous_exploration_development_environment/devel/setup.ba
 source "$COURSE/devel/setup.bash"
 export ROS_PACKAGE_PATH="$COURSE/src:$WORKSPACE/tare_planner/src:$WORKSPACE/autonomous_exploration_development_environment/src:$HOME/dependencies/rotors_ws/src:/opt/ros/noetic/share"
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
-CPUS="$(python3 -c 'import os; print(",".join(map(str, sorted(os.sched_getaffinity(0))[:2])))')"
+CPUS="$(python3 -c 'import os; print(",".join(map(str, sorted(os.sched_getaffinity(0)))))')"
 export GAZEBO_MODEL_PATH="$WORKSPACE/autonomous_exploration_development_environment/src/vehicle_simulator/mesh:/usr/share/gazebo-11/models"
 export GAZEBO_PLUGIN_PATH="$HOME/dependencies/rotors_ws/devel/lib:${GAZEBO_PLUGIN_PATH:-}"
 prefix=(taskset -c "$CPUS" nice -n 10)
@@ -30,6 +31,10 @@ pid_file=""
 stop_world() {
   if [[ -n "$world" ]]; then
     if [[ -s "$pid_file" ]]; then
+      # 采样结束后先暂停仿真，让在途雷达消息处理完再同时关闭各节点。
+      if timeout 4 rosservice call /gazebo/pause_physics >/dev/null; then
+        sleep 0.5
+      fi
       kill -INT "$(cat "$pid_file")" 2>/dev/null || true
     fi
     wait "$world"
@@ -61,22 +66,36 @@ run_one() {
   timeout 90 rostopic echo -n 1 /clock >/dev/null
   collector=multi_robot_collector.launch
   [[ "$method" != single_tare ]] || collector=single_robot_collector.launch
-  timeout --signal=INT 900 "${prefix[@]}" roslaunch exploration_evaluation "$collector" \
+  timeout --signal=INT "$((BUDGET_SEC*5+180))" "${prefix[@]}" roslaunch exploration_evaluation "$collector" \
     run_id:="$run_id" method:="$method" scenario:=garage random_seed:="$pair_id" \
     release_from_standby:=true adev_commit:="$ADEv_COMMIT" tare_commit:="$TARE_COMMIT" \
     sim_time_budget_sec:="$BUDGET_SEC" output_dir:="$OUTPUT_DIR" >>"$log" 2>&1
   stop_world
   python3 - "$OUTPUT_DIR/$run_id/summary.json" "$BUDGET_SEC" <<'CHECK'
 import json, sys
+from pathlib import Path
 with open(sys.argv[1]) as f:
     s = json.load(f)
-assert s['finish_reason'] == 'sim_time_budget_reached', s['finish_reason']
-assert float(sys.argv[2]) <= s['elapsed_sim_time_sec'] <= float(sys.argv[2]) + 2
-assert s['sample_count'] >= float(sys.argv[2]) - 2
+if s['finish_reason'] == 'reachable_frontiers_exhausted':
+    assert s['status']['complete'] and s['status']['reachable'] == 0
+else:
+    assert s['finish_reason'] == 'sim_time_budget_reached', s['finish_reason']
+    assert float(sys.argv[2]) <= s['elapsed_sim_time_sec'] <= float(sys.argv[2]) + 2
+assert s['sample_count'] >= s['elapsed_sim_time_sec'] - 2
+print("结束原因：", s['finish_reason'])
 for name in s['robot_names']:
     assert s['observed_voxels_by_robot'][name] and s['distance_' + name + '_m'] > 0.1, name
 for limits in s['speed_settings'].values():
     assert limits == dict(max_speed_mps=2, chassis_limit_mps=2, speed_fraction=1), limits
+if len(s['robot_names']) == 2:
+    records = json.loads(Path(sys.argv[1]).with_name('team-status.json').read_text())
+    dual = 0
+    for row in records:
+        ids = [r['task'] for r in row['robots'].values() if r['task'] is not None]
+        assert len(set(ids)) == len(ids), ('任务重复分配', row)
+        dual += len(ids) == 2
+    assert dual, '全程没有同时分派两个任务'
+    print(f"双车分工 {dual}/{len(records)}，观测并集 {s['union_volume_m3']:.1f} m³，重复观测 {s['overlap_ratio']:.1%}")
 CHECK
   if grep -Eiq 'core dumped|segmentation fault|escalating to SIGKILL|Traceback \(most recent call last\)' "$log"; then
     echo "采样文件已保存，关闭或节点日志异常：$log" >&2
@@ -86,13 +105,11 @@ CHECK
 }
 [[ "$REPETITIONS" =~ ^[1-9][0-9]*$ ]] || { echo "重复次数必须是正整数" >&2; exit 2; }
 [[ "$BUDGET_SEC" =~ ^[1-9][0-9]*$ ]] || { echo "时间预算必须是正整数" >&2; exit 2; }
+case "$MODE" in
+  single_tare|cooperative) ;;
+  *) echo "模式可选 cooperative 或 single_tare" >&2; exit 2 ;;
+esac
 for index in $(seq 1 "$REPETITIONS"); do
-  for method in single_tare nearest cooperative; do
-    run_one "$method" "$index"
-  done
+  run_one "$MODE" "$index"
 done
-
-mapfile -t summaries < <(find "$OUTPUT_DIR" -mindepth 2 -maxdepth 2 -name summary.json | sort)
-[[ "${#summaries[@]}" -eq $((3 * REPETITIONS)) ]] || { echo "结果数量不足：${#summaries[@]}" >&2; exit 1; }
-rosrun exploration_evaluation summarize_m4.py "${summaries[@]}" --output "$OUTPUT_DIR/M4-summary.json"
-echo "M4 汇总已保存：$OUTPUT_DIR/M4-summary.json"
+echo "验收记录：$OUTPUT_DIR"

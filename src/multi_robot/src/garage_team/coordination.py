@@ -5,7 +5,7 @@ import math
 import cv2
 import numpy as np
 
-from .grid import routes
+from .grid import length, routes, shortcuts, trace
 
 
 class TaskBook:
@@ -35,35 +35,54 @@ class TaskBook:
         return current
 
 
-def allocation(robots, options, tasks, previous, policy, res, weights, released=()):
-    """Evaluate at most two robots. Empty assignments are always possible."""
+def heading(path):
+    a, b = path[:2]
+    return math.atan2(b[0]-a[0], b[1]-a[1])
+
+
+def allocation(robots, options, tasks, previous, res, weights, released=(),
+               headings=None, radius=8.):
+    """Prefer two distinct jobs, then compare gain, detour and separation."""
     choices = [[None] + list(options[r]) for r in robots]
-    best, best_score = {}, -float('inf')
+    best, best_count, best_score = {}, -1, -float('inf')
     old_score = None
+    old = {r: previous.get(r) for r in robots}
+    utility = {}
+    # Score each route once. Moving frontiers can change ID without changing direction.
+    distances = {(r,i): length(path)*res for r in robots for i,path in options[r].items()}
+    for (r,i), distance in distances.items():
+        nearest = min(distances.get((peer,i), math.inf) for peer in robots)
+        turn = 0.
+        if headings and r in headings:
+            turn = 1 - math.cos(heading(options[r][i]) - headings[r])
+        utility[r,i] = (len(tasks[i].visible)*res**2 * weights['gain']
+                        - weights['travel']*(distance + distance-nearest)
+                        - weights['turn']*turn
+                        - weights['switch']*(old[r] not in (None,i))
+                        + weights['handoff']*(i in released))
+    conflicts = {}
     for ids in itertools.product(*choices):
         proposal = dict(zip(robots, ids))
         selected = [i for i in ids if i is not None]
         if len(selected) != len(set(selected)):
             continue
-        paths = [options[r][i] for r, i in proposal.items() if i is not None]
-        distance = sum((len(path)-1)*res for path in paths)
-        if policy == 'nearest':
-            score = 10000 * len(selected) - distance
-        else:
-            visible = set().union(*(tasks[i].visible for i in selected))
-            overlap = len(set(paths[0]) & set(paths[1])) if len(paths) == 2 else 0
-            changes = sum(previous.get(r) is not None and previous[r] != i
-                          for r, i in proposal.items())
-            score = (len(visible)*res**2 - weights['travel']*distance
-                     - weights['shared_route']*overlap*res - weights['switch']*changes
-                     + weights['handoff']*len(set(selected).intersection(released)))
-        if proposal == {r: previous.get(r) for r in robots}:
+        score = sum(utility[r,i] for r,i in proposal.items() if i is not None)
+        if len(selected) == 2:
+            pair = tuple(sorted(selected))
+            if pair not in conflicts:
+                a, b = (tasks[i] for i in pair)
+                gap = max(0., 2*radius - math.dist(a.cell, b.cell)*res)
+                common = len(a.visible & b.visible) if gap else 0
+                conflicts[pair] = common*res**2*weights['gain'] + weights['separation']*gap
+            score -= conflicts[pair]
+        if proposal == old:
             old_score = score
-        if score > best_score:
-            best_score, best = score, proposal
-    if policy == 'cooperative' and old_score is not None and old_score > 0:
-        if best_score < old_score*(1+weights['hysteresis']):
-            return {r: previous.get(r) for r in robots}
+        if (len(selected), score) > (best_count, best_score):
+            best_count, best_score, best = len(selected), score, proposal
+    if (old_score is not None
+            and best_count == sum(i is not None for i in old.values())
+            and best_score-old_score < abs(old_score)*weights['hysteresis']):
+        return old
     return best
 
 
@@ -117,29 +136,29 @@ class Passage:
 
 
 class Planner:
-    def __init__(self, grid, policy, weights):
-        self.grid, self.policy, self.weights = grid, policy, weights
+    def __init__(self, grid, weights):
+        self.grid, self.weights = grid, weights
         self.book, self.passage = TaskBook(), Passage()
         self.previous, self.progress, self.cooldowns = {}, {}, {}
         self.revision = 0
         self.transfers = {}
         self.events = []
         self.last_version = 0
+        self.headings = {}
 
     def plan(self, positions, active, now):
         safe, clearance = self.grid.layers()
         old_tasks = self.book.tasks
         self.events = []
         tasks = self.book.update(self.grid.frontiers(safe))
-        labels = None
-        if self.policy == 'cooperative':
-            labels = corridors(self.grid, safe, self.weights['passage_half_width'])
+        labels = corridors(self.grid, safe, self.weights['passage_half_width'])
         options = {}
         released = {i for r, i in self.previous.items() if r not in active and i in tasks}
         for task in released:
             self.transfers[task] = now+20
         self.transfers = {i:t for i,t in self.transfers.items() if i in tasks and t>now}
         self.cooldowns = {key:t for key,t in self.cooldowns.items() if t>now}
+        reachable = set()
         for r in active:
             traversable = safe.copy()
             # A new return may put our current free cell inside the inflated
@@ -159,34 +178,36 @@ class Planner:
                             fringe.append(p)
             for other, cell in positions.items():
                 if other != r:
-                    if labels is not None and other not in active:
+                    if other not in active:
                         occupied = labels[cell]
                         if occupied and labels[start] != occupied:
                             traversable[labels == occupied] = False
                     cv2.circle(traversable.view('uint8'), cell[::-1],
                                math.ceil(.75/self.grid.res), 0, -1)
             paths = routes(traversable, positions[r], [obs.cell for obs in tasks.values()])
-            options[r] = {i:paths[obs.cell] for i, obs in tasks.items()
-                          if obs.cell in paths and len(paths[obs.cell]) > 2
-                          and (r,i) not in self.cooldowns}
-        if self.policy == 'cooperative' and len(active) == 1:
+            candidates = {i:paths[obs.cell] for i, obs in tasks.items()
+                          if obs.cell in paths and len(paths[obs.cell]) > 2}
+            reachable.update(candidates)
+            options[r] = {i:shortcuts(traversable, path) for i,path in candidates.items()
+                          if (r,i) not in self.cooldowns}
+        self.reachable = len(reachable)
+        if len(active) == 1:
             robot = active[0]
             pending = {i:path for i,path in options[robot].items() if i in self.transfers}
             if pending:
                 options[robot] = pending
-        chosen = allocation(active, options, tasks, self.previous, self.policy,
-                            self.grid.res, self.weights, self.transfers)
+        chosen = allocation(active, options, tasks, self.previous,
+                            self.grid.res, self.weights, self.transfers, self.headings, self.grid.radius)
         paths = {r:options[r][i] for r,i in chosen.items() if i is not None}
-        waiting = {}
-        if self.policy == 'cooperative':
-            waiting = self.passage.resolve(labels, positions, paths, math.ceil(3.0/self.grid.res))
+        dense = {r:trace(path) for r,path in paths.items()}
+        waiting = self.passage.resolve(labels, positions, dense, math.ceil(6./self.grid.res)+1)
         reasons = {}
         for r in positions:
             task = chosen.get(r)
             if r not in active:
                 reasons[r] = 'unavailable'
             elif task is None:
-                reasons[r] = 'no_reachable_task'
+                reasons[r] = 'idle' if self.reachable else 'no_reachable_task'
             elif r in waiting:
                 reasons[r] = 'yield_to_' + waiting[r]
             elif task in self.transfers:
@@ -222,6 +243,7 @@ class Planner:
             else:
                 change = 'reassign'
             self.events.append(dict(robot=r, task=old_id, change=change))
+        self.headings = {r:heading(path) for r,path in paths.items() if r not in waiting}
         self.last_version = self.grid.version
         if chosen != self.previous:
             self.revision += 1

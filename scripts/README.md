@@ -8,9 +8,11 @@
 
 - `sim.sh`：单车 Garage/其他上游场景的启动、停止、重启和状态查看；支持指定初始 x/y。
 - `garage_control.sh`：启动支持手动接管和恢复探索的 Garage 控制入口。
-- `team_garage.sh`：启动双车 `nearest` 或 `cooperative` 场景，可选 GUI/headless、起点和局部规划速度；默认速度保持原有 1.0 m/s。
+- `team_garage.sh`：启动 Garage 双车协同场景，可选 GUI/headless、起点和局部规划速度；仿真演示默认上限 2.0 m/s、速度系数 1.0。
 - `run_garage_baseline.sh`：运行原始 TARE 单车基线。
-- `run_m4_experiments.sh`：运行 M4 三组配对评价；实验前需确认场景、轮数和仿真时长。
+- `run_m4_experiments.sh`：默认运行一轮双车协同探索，可达前沿耗尽或达到 600 仿真秒时保存并退出。可选参数为输出目录、轮数、仿真秒数上限和模式（`cooperative` 或 `single_tare`）。
+- `garage_cloud.py`：从按帧保存的配准点云导出带首次观测时间和车号的 10 cm PLY。
+- `render_garage.py`：根据 PLY 和轨迹生成展示图，添加 `--movie` 生成逐步显现的点云回放。见[完整记录](../docs/evidence/garage_full_20261226/README.md)。
 
 - `build_garage_lidar.sh` 在课程工作区构建雷达退出修复。首次跑 M4 前执行一次。[补丁说明](patches/README.md)
 - `run_garage_acceptance.sh` 在四个独立 Garage 世界验收单车与双车目标导航、通信故障停车、重连和队友接手。第一个参数指定新输出目录。

@@ -1,0 +1,29 @@
+logs/m4_cooperative_01.log
+ * /team_exploration/lookahead: 5.0
+ * /team_exploration/period: 0.5
+[INFO] [1798258516.271489, 62.750000]: M4 记录已保存：~/.ros/exploration_evaluation/team_delivery_20261226T121333/m4_cooperative_01
+process has finished cleanly
+... shutting down processing monitor complete
+... shutting down processing monitor complete
+logs/m4_cooperative_02.log
+ * /team_exploration/lookahead: 5.0
+ * /team_exploration/period: 0.5
+[INFO] [1798258618.169636, 62.488000]: M4 记录已保存：~/.ros/exploration_evaluation/team_delivery_20261226T121333/m4_cooperative_02
+process has finished cleanly
+... shutting down processing monitor complete
+Segmentation fault (core dumped)
+... shutting down processing monitor complete
+logs/m4_cooperative_03.log
+ * /team_exploration/lookahead: 5.0
+ * /team_exploration/period: 0.5
+[INFO] [1798258747.618901, 62.361000]: M4 记录已保存：~/.ros/exploration_evaluation/team_delivery_20261226T121333/m4_cooperative_03
+process has finished cleanly
+... shutting down processing monitor complete
+... shutting down processing monitor complete
+shutdown_recheck/logs/m4_cooperative_02.log
+ * /team_exploration/lookahead: 5.0
+ * /team_exploration/period: 0.5
+[INFO] [1798258859.299151, 62.645000]: M4 记录已保存：~/.ros/exploration_evaluation/team_delivery_20261226T121333/shutdown_recheck/m4_cooperative_02
+process has finished cleanly
+... shutting down processing monitor complete
+... shutting down processing monitor complete

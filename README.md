@@ -2,14 +2,15 @@
 
 计算机视觉课程项目。单车以 MID-360 和 FAST-LIO 建图定位，用 TARE 选择探索目标、ADEV 生成并跟踪局部路径，通过 Woosh WebSocket 控制底盘。双车在 Garage 仿真中实现隔离、共享地图、前沿任务分配和故障接手。
 
-## 结果与入口 · 2026-12-25
+## 结果与入口 · 2026-12-26
 
 | 想看什么 | 从这里开始 |
 |---|---|
 | 实机效果 | [三轮实机对比](实机记录/docs/09_实机探索结果.md) · [点云、轨迹与逐轮数据](实机记录/records/README.md) · [42 轮筛选表](实机记录/records/trial_screen_20261225.csv) |
 | 设备交接 | [两份上层机说明与归档清单](实机记录/records/归档_20261225/README.md) · [实机控制与参数](实机记录/docs/08_自主探索.md) |
 | 传感器、碰撞与停车 | [实机记录](实机记录/README.md) · [历史碰撞及 Garage 回归](实机记录/records/仿真回归_20261225/README.md) |
-| 仿真评价 | [九轮正式配对结果](docs/evidence/M4结果分析.md) · [双车轨迹回放](docs/evidence/m4_garage_formal/garage-cooperative.gif) · [验收材料](docs/evidence/README.md) |
+| 仿真展示 | [长程数据与复现](docs/evidence/garage_full_20261226/README.md) · [点云动态回放](docs/evidence/garage_full_20261226/exploration.mp4) · [4K 轨迹](docs/evidence/garage_full_20261226/garage.png) |
+| 历史仿真 | [双车 60 秒验收](docs/evidence/garage_team_20261226/README.md) · [旧版九轮结果](docs/evidence/M4结果分析.md) · [验收材料](docs/evidence/README.md) |
 | 安装与操作 | [环境搭建](docs/环境搭建.md) · [单车仿真](docs/仿真操作教程.md) · [双车操作](docs/双车协同探索操作.md) · [全部文档](docs/README.md) |
 | 阅读代码 | [系统架构](docs/系统架构.md) · [源码导读](docs/源码导读.md) · [脚本](scripts/README.md) · [协作约定](docs/协作约定.md) |
 
@@ -17,7 +18,9 @@
 
 ![走廊实机轨迹与点云](实机记录/records/trial_20261225_220035_737117/preview.png)
 
-**Garage 仿真**：三套起点、三种方法、九轮正式复测。双车 cooperative 相对 nearest 的平均最小车距增加 0.620 m，体素并集平均减少 3.006 m³，三个配对未显示稳定覆盖收益。详细口径见[评价方案](docs/评价方案.md)。
+**Garage 双车仿真**：两车从相邻位置出发，分别探索两侧车库，最后返回补扫。370.004 秒时，两车连续 5 秒没有可达任务，自动结束。总里程 977.20 米，观测体素并集 3491.15 m³。终图剩 6 个候选点，两车均无通路。结论限于本次单层地图。
+
+[![双车实测轨迹与逐帧配准点云](docs/evidence/garage_full_20261226/preview.jpg)](docs/evidence/garage_full_20261226/exploration.mp4)
 
 ## 只看数据，无需机器人
 
@@ -46,7 +49,7 @@ robot-exploration/
         └── websocket_control/
 ~~~
 
-`multi_robot` 包提供 `garage.launch`（M1 双车隔离）和 `explore.launch`（M2 最近可达任务分配 / M3 协同分配）。团队仿真入口为 `scripts/team_garage.sh`。
+`multi_robot` 包提供 `garage.launch`（M1 双车隔离）和 `explore.launch`（双车协同探索）。团队仿真入口为 `scripts/team_garage.sh`。
 
 M1 双车隔离启动、分车控制与验收步骤见[双车操作说明](docs/M1双车隔离操作.md)。
 
@@ -84,7 +87,7 @@ scripts/sim.sh stop
 双车协同仿真：
 
 ~~~bash
-bash scripts/team_garage.sh cooperative headless
+bash scripts/team_garage.sh gui
 ~~~
 
-选择 `nearest` 可运行 M2 基线，选择 `gui` 可显示 Gazebo 和双车 RViz。双车演示、验收结果和配对评价见[双车协同探索操作](docs/双车协同探索操作.md)。
+将 `gui` 改为 `headless` 可在无图形界面下运行。运行 `bash scripts/run_m4_experiments.sh` 会自动记录一轮双车探索，最长 600 仿真秒。启动和数据说明见[双车协同探索操作](docs/双车协同探索操作.md)。

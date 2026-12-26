@@ -16,7 +16,7 @@ from std_msgs.msg import Header, String
 from visualization_msgs.msg import Marker, MarkerArray
 
 from garage_team.coordination import Planner
-from garage_team.grid import Grid
+from garage_team.grid import Grid, length
 
 
 NAMES = ('robot_1', 'robot_2')
@@ -55,10 +55,8 @@ class Team:
         cv2.setNumThreads(1)
         self.grid = Grid(rospy.get_param('~resolution'), rospy.get_param('~side_cells'),
                          rospy.get_param('~sensor_range'))
-        policy = rospy.get_param('~policy')
-        if policy not in ('nearest', 'cooperative'):
-            raise ValueError('policy: nearest / cooperative')
-        self.planner = Planner(self.grid, policy, rospy.get_param('~weights'))
+        self.planner = Planner(self.grid, rospy.get_param('~weights'))
+        self.empty_since = None
         self.lookahead = rospy.get_param('~lookahead')
         self.timeout = rospy.get_param('~heartbeat_timeout')
         self.vehicles = {name:Vehicle(name) for name in NAMES}
@@ -163,26 +161,39 @@ class Team:
         cells = {r:p for r,p in cells.items() if self.grid.inside(p)}
         active = [r for r in active if r in cells]
         chosen, paths, waits, reasons = self.planner.plan(cells, active, now.to_sec())
-        record = dict(stamp=now.to_sec(), policy=self.planner.policy, map_version=self.grid.version,
+        ready = (len(active) == len(NAMES) and self.planner.reachable == 0
+                 and all(self.grid.votes[cells[r]] < 0 for r in active))
+        if not ready:
+            self.empty_since = None
+        elif self.empty_since is None:
+            self.empty_since = now.to_sec()
+        quiet = now.to_sec()-self.empty_since if ready else 0.
+        record = dict(stamp=now.to_sec(), policy='cooperative', map_version=self.grid.version,
+                      reachable=self.planner.reachable, empty_seconds=quiet, complete=quiet >= 5.,
                       revision=self.planner.revision, known_cells=int(np.count_nonzero(self.grid.votes)),
                       frontiers=len(self.planner.book.tasks), events=self.planner.events, robots={})
         for r, veh in self.vehicles.items():
             path = Path(header=header)
-            for cell in paths.get(r, []):
+            route = paths.get(r, [])
+            for cell in route:
                 p = PoseStamped(header=header)
                 p.pose.position.x, p.pose.position.y = self.grid.xy(cell)
                 p.pose.orientation.w = 1
                 path.poses.append(p)
             veh.route.publish(path)
             step = Path(header=header)
-            if path.poses and r not in waits:
-                index = min(len(path.poses)-1, max(1, int(self.lookahead/self.grid.res)))
-                step.poses = [path.poses[index]]
+            waypoint = None
+            if route and r not in waits:
+                waypoint = self.grid.waypoint(route, self.lookahead)
+                point = PoseStamped(header=header)
+                point.pose.position.x, point.pose.position.y = waypoint
+                point.pose.orientation.w = 1
+                step.poses = [point]
             veh.command.publish(step)
             target = self.planner.book.tasks.get(chosen.get(r))
             record['robots'][r] = dict(mode=states[r], task=chosen.get(r), reason=reasons.get(r,'offline'),
                                        pose=poses.get(r), goal=self.grid.xy(target.cell) if target else None,
-                                       route_m=max(0,len(path.poses)-1)*self.grid.res,
+                                       route_m=length(route)*self.grid.res, waypoint=waypoint,
                                        visible_cells=len(target.visible) if target else 0)
         self.publish_map(header)
         self.publish_frontiers(header, chosen, waits, record['robots'])
