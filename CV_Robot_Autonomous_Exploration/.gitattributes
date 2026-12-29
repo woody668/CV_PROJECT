@@ -1,0 +1,9 @@
+*.sh text eol=lf
+*.py text eol=lf
+*.patch text eol=lf
+*.launch text eol=lf
+*.mp4 binary
+*.pptx binary
+*.npz binary
+*.ply binary
+*.png binary

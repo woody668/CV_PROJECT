@@ -1,0 +1,6 @@
+source/hardware/scripts/*.local.json
+source/build/
+source/devel/
+source/install/
+__pycache__/
+*.pyc

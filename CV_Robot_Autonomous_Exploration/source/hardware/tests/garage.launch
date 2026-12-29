@@ -1,0 +1,37 @@
+<launch>
+  <!-- Use a dedicated ROS Master and a loopback chassis without reading field settings. -->
+  <arg name="rate"/>
+  <arg name="start_y" default="-1.5"/>
+  <group>
+    <remap from="/state_estimation" to="/sim/odom"/>
+    <remap from="/registered_scan" to="/sim/scan"/>
+    <remap from="/tf" to="/sim/tf"/>
+    <remap from="/cmd_vel" to="/chassis/applied"/>
+    <include file="$(find vehicle_simulator)/launch/vehicle_simulator.launch">
+      <arg name="vehicleY" value="$(arg start_y)"/>
+      <arg name="vehicleHeight" value="1.66"/>
+      <arg name="sensorOffsetX" value="0.17"/>
+      <arg name="gui" value="false"/>
+    </include>
+    <node pkg="websocket_control" type="chassis_sim.py" name="chassis_sim" required="true">
+      <param name="port" value="18870" type="int"/>
+      <param name="linear_limit" value="0.1" type="double"/>
+      <param name="angular_limit" value="$(arg rate)" type="double"/>
+      <param name="robot_id" value="1" type="int"/>
+    </node>
+  </group>
+  <include file="$(find websocket_control)/launch/real_robot.launch">
+    <arg name="trial" value="true"/>
+    <arg name="enable_tare" value="true"/>
+    <arg name="chassis_url" value="ws://127.0.0.1:18870/"/>
+    <arg name="linear_limit" value="0.1"/>
+    <arg name="angular_limit" value="$(arg rate)"/>
+    <arg name="vehicle_length" value="0.8"/>
+    <arg name="vehicle_width" value="0.6"/>
+    <arg name="vehicle_height" value="1.9"/>
+    <arg name="sensor_height" value="1.66"/>
+    <arg name="sensor_offset_x" value="0.17"/>
+    <arg name="sensor_offset_y" value="0"/>
+    <arg name="camera_offset_z" value="0"/>
+  </include>
+</launch>

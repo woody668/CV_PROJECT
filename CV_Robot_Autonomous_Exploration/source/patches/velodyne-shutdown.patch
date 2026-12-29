@@ -1,0 +1,16 @@
+--- a/src/GazeboRosVelodyneLaser.cpp
++++ b/src/GazeboRosVelodyneLaser.cpp
+@@ -86,10 +86,12 @@
+   laser_queue_.disable();
+   if (nh_) {
+     nh_->shutdown();
++    if (callback_laser_queue_thread_.joinable()) {
++      callback_laser_queue_thread_.join();
++    }
+     delete nh_;
+     nh_ = NULL;
+   }
+-  callback_laser_queue_thread_.join();
+ }
+ 
+ ////////////////////////////////////////////////////////////////////////////////

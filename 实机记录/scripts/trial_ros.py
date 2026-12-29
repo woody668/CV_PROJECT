@@ -180,6 +180,10 @@ class Trial:
         else:
             g.mode = msg.data
             g.mode_at = monotonic()
+            if (g.mode == "auto" and g.recovering and g.requested
+                    and g.bound and g.bound == g.session):
+                g.recovering = False
+                g.link_lost_at = None
             if g.mode != "auto":
                 self.sync_brake()
 
@@ -214,6 +218,8 @@ class Trial:
                 and fresh(msg, 2) and math.isfinite(msg.point.x) and math.isfinite(msg.point.y)):
             # 转发新目标前先请求停车，等待后续路径回调。
             self.gate.replanning_hold = True
+            self.gate.tare_path_valid = False
+            self.gate.adev_path_valid = False
             self.sync_brake()
             self.target.publish(msg)
 
@@ -223,13 +229,16 @@ class Trial:
             return
         if not fresh(msg, 0.5) or len(msg.poses) < 2:
             self.gate.bad_path_count += 1
+            self.gate.adev_path_valid = False
             self.gate.replanning_hold = True
             self.sync_brake()
             rospy.logwarn_throttle(
                 1, "ADEV 路径过期或点数不足（%d 点），暂停并等待更新", len(msg.poses))
             return
         self.gate.bad_path_count = 0
-        self.gate.replanning_hold = False
+        self.gate.adev_path_valid = True
+        self.gate.replanning_hold = not (
+            self.gate.tare_path_valid and self.gate.adev_path_valid)
         self.sync_brake()
 
     def local_path(self, msg):
@@ -238,13 +247,16 @@ class Trial:
         if not fresh(msg, 1.0) or len(msg.poses) < 2:
             # TARE 局部路线退化时与 ADEV 共用暂停标志。
             self.gate.bad_path_count += 1
+            self.gate.tare_path_valid = False
             self.gate.replanning_hold = True
             self.sync_brake()
             rospy.logwarn_throttle(
                 1, "TARE 局部路线过期或点数不足（%d 点），等待更新", len(msg.poses))
             return
         self.gate.bad_path_count = 0
-        self.gate.replanning_hold = False
+        self.gate.tare_path_valid = True
+        self.gate.replanning_hold = not (
+            self.gate.tare_path_valid and self.gate.adev_path_valid)
         self.sync_brake()
 
     def finish(self, msg):
@@ -258,6 +270,8 @@ class Trial:
         else:
             self.gate.finish_count = 0
             self.gate.replanning_hold = True
+            self.gate.tare_path_valid = False
+            self.gate.adev_path_valid = False
             self.gate.planning = True
 
     def command(self, op):

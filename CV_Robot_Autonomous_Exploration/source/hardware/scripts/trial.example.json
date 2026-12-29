@@ -1,0 +1,18 @@
+{
+  "chassis_ip": null,
+  "vehicle_length": null,
+  "vehicle_width": null,
+  "vehicle_height": null,
+  "sensor_height": null,
+  "sensor_offset_x": null,
+  "sensor_offset_y": null,
+  "sensor_yaw": null,
+  "initial_head_yaw": 0.0,
+  "head_offset_x": 0.0,
+  "head_offset_y": 0.0,
+  "camera_offset_z": null,
+  "linear_limit": 0.05,
+  "angular_limit": 0.5,
+  "duration": 60,
+  "fastlio": "~/fastlio_ws"
+}

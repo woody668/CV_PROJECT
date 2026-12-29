@@ -1,0 +1,127 @@
+{
+  "run_id": "m4_cooperative_01",
+  "scenario": "garage",
+  "method": "cooperative",
+  "random_seed_label": "pair_01",
+  "robot_names": [
+    "robot_1",
+    "robot_2"
+  ],
+  "voxel_resolution_m": 0.3,
+  "z_filter_m": [
+    -2.0,
+    3.0
+  ],
+  "sample_rate_hz": 1.0,
+  "sim_time_budget_sec": 600.0,
+  "adev_commit": "bf0cba71365271ebff09831a05afd78578150300",
+  "tare_commit": "44500592b86138257273e0cab264e6a847ccefc7",
+  "started_at_utc": "2026-12-26T04:41:14.370159+00:00",
+  "topics": {
+    "robot_1": {
+      "scan": "/robot_1/registered_scan",
+      "odom": "/robot_1/state_estimation_at_scan"
+    },
+    "robot_2": {
+      "scan": "/robot_2/registered_scan",
+      "odom": "/robot_2/state_estimation_at_scan"
+    },
+    "team_status": "/team/status"
+  },
+  "interpretation": {
+    "union_volume_m3": "Union of all observed voxels in the map frame.",
+    "overlap_ratio": "Shared voxel count divided by union count.",
+    "new_volume_per_meter_m3": "Union volume gained per meter of team travel.",
+    "min_separation_m": "Minimum planar separation from odometry. Use Gazebo contacts to detect collisions."
+  },
+  "start_poses": {
+    "robot_2": [
+      0.0,
+      1.5,
+      0.75
+    ],
+    "robot_1": [
+      0.0,
+      -1.5,
+      0.75
+    ]
+  },
+  "speed_settings": {
+    "/robot_1": {
+      "max_speed_mps": 2.0,
+      "chassis_limit_mps": 2.0,
+      "speed_fraction": 1.0
+    },
+    "/robot_2": {
+      "max_speed_mps": 2.0,
+      "chassis_limit_mps": 2.0,
+      "speed_fraction": 1.0
+    }
+  },
+  "sim_start_time": 2.62,
+  "elapsed_sim_time_sec": 370.004,
+  "wall_elapsed_sec": 462.497954,
+  "union_voxels": 129302,
+  "union_volume_m3": 3491.1539999999995,
+  "overlap_voxels": 23728,
+  "overlap_ratio": 0.18350837574051446,
+  "distance_total_m": 977.2034002124169,
+  "distance_robot_1_m": 473.0214261305125,
+  "distance_robot_2_m": 504.18197408190434,
+  "new_volume_per_meter_m3": 3.5725970655046018,
+  "min_separation_m": 2.9895190470652886,
+  "waiting_seconds": 0.0,
+  "status_events": 296,
+  "reachable": 0,
+  "known_cells": 63947,
+  "frontiers": 6,
+  "finished_at_utc": "2026-12-26T04:48:56.868125+00:00",
+  "finish_reason": "reachable_frontiers_exhausted",
+  "sample_count": 370,
+  "observed_voxels_by_robot": {
+    "robot_1": 63119,
+    "robot_2": 89911
+  },
+  "status": {
+    "stamp": 372.0,
+    "policy": "cooperative",
+    "map_version": 1227,
+    "reachable": 0,
+    "empty_seconds": 5.0,
+    "complete": true,
+    "revision": 245,
+    "known_cells": 63947,
+    "frontiers": 6,
+    "events": [],
+    "robots": {
+      "robot_1": {
+        "mode": "auto",
+        "task": null,
+        "reason": "no_reachable_task",
+        "pose": [
+          8.538511276245117,
+          49.91441345214844,
+          0.8771737217903137
+        ],
+        "goal": null,
+        "route_m": 0.0,
+        "waypoint": null,
+        "visible_cells": 0
+      },
+      "robot_2": {
+        "mode": "auto",
+        "task": null,
+        "reason": "no_reachable_task",
+        "pose": [
+          19.838502883911133,
+          81.232421875,
+          0.8833744525909424
+        ],
+        "goal": null,
+        "route_m": 0.0,
+        "waypoint": null,
+        "visible_cells": 0
+      }
+    }
+  }
+}

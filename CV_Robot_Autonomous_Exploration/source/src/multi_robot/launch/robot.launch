@@ -1,0 +1,82 @@
+<launch>
+  <arg name="team_control" default="false"/>
+  <arg name="max_speed" default="1.0"/>
+  <arg name="id"/><arg name="x"/><arg name="y"/><arg name="port"/>
+  <arg name="chassis_simulate" default="true"/>
+  <arg name="chassis_port" default="$(eval int(arg('port')) + 100)"/>
+  <arg name="chassis_url" default="ws://127.0.0.1:$(arg chassis_port)/"/>
+  <arg name="linear_limit" default="2.0"/>
+  <arg name="angular_limit" default="1.571"/>
+  <group ns="$(arg id)">
+    <param name="robot_description" command="$(find xacro)/xacro $(find vehicle_simulator)/urdf/robot.urdf.xacro"/>
+    <param name="camera_description" command="rosrun multi_robot sensor_description.py $(find vehicle_simulator)/urdf/camera.urdf.xacro $(arg id) camera"/>
+    <param name="lidar_description" command="rosrun multi_robot sensor_description.py $(find vehicle_simulator)/urdf/lidar.urdf.xacro $(arg id) lidar"/>
+    <node pkg="gazebo_ros" type="spawn_model" name="spawn_robot" args="-urdf -param robot_description -model $(arg id)_robot -robot_namespace /$(arg id) -x $(arg x) -y $(arg y) -z 0.75"/>
+    <node pkg="gazebo_ros" type="spawn_model" name="spawn_camera" args="-urdf -param camera_description -model $(arg id)_camera -robot_namespace /$(arg id) -x $(arg x) -y $(arg y) -z 0.75"/>
+    <node pkg="gazebo_ros" type="spawn_model" name="spawn_lidar" args="-urdf -param lidar_description -model $(arg id)_lidar -robot_namespace /$(arg id) -x $(arg x) -y $(arg y) -z 0.75"/>
+
+    <node pkg="tf2_ros" type="static_transform_publisher" name="body_tf" args="0 0 0 0 0 0 $(arg id)/sensor $(arg id)/vehicle"/>
+    <node pkg="tf2_ros" type="static_transform_publisher" name="camera_tf" args="0 0 0 -1.5707963 0 -1.5707963 $(arg id)/sensor $(arg id)/camera"/>
+    <group>
+      <remap from="/velodyne_points" to="velodyne_points"/>
+      <remap from="/terrain_map" to="terrain_map"/>
+      <remap from="/terrain_map_ext" to="terrain_map_ext"/>
+      <remap from="/registered_scan" to="internal/registered_scan"/>
+      <remap from="/joy" to="joy"/>
+      <remap from="/speed" to="speed"/>
+      <remap from="/stop" to="stop"/>
+      <remap from="/navigation_boundary" to="navigation_boundary"/>
+      <remap from="/added_obstacles" to="added_obstacles"/>
+      <remap from="/check_obstacle" to="check_obstacle"/>
+      <remap from="/map_clearing" to="map_clearing"/>
+      <remap from="/cloud_clearing" to="cloud_clearing"/>
+      <remap from="/tf" to="internal/tf"/>
+      <remap from="/tf_static" to="internal/tf_static"/>
+      <remap from="/state_estimation" to="state_estimation"/>
+      <remap from="/state_estimation_at_scan" to="internal/scan_odom"/>
+      <remap from="/sensor_scan" to="internal/sensor_scan"/>
+      <remap from="/way_point" to="selected_waypoint"/>
+      <remap from="/path" to="internal/path"/>
+      <remap from="/free_paths" to="internal/free_paths"/>
+      <remap from="/cmd_vel" to="internal/cmd_vel"/>
+      <node pkg="vehicle_simulator" type="vehicleSimulator" name="vehicleSimulator" required="true">
+        <remap from="/gazebo/set_model_state" to="internal/model_state"/>
+        <remap from="/state_estimation" to="internal/odom"/>
+        <remap from="/cmd_vel" to="chassis/applied"/>
+        <param name="vehicleX" value="$(arg x)" type="double"/>
+        <param name="vehicleY" value="$(arg y)" type="double"/>
+        <param name="adjustZ" value="true"/><param name="adjustIncl" value="true"/>
+        <param name="terrainRadiusZ" value="1.0"/>
+        <param name="use_gazebo_time" value="true"/>
+      </node>
+      <include file="$(find terrain_analysis)/launch/terrain_analysis.launch"/>
+      <include file="$(find terrain_analysis_ext)/launch/terrain_analysis_ext.launch"/>
+      <include file="$(find sensor_scan_generation)/launch/sensor_scan_generation.launch"/>
+      <include file="$(find local_planner)/launch/local_planner.launch">
+        <arg name="autonomyMode" value="false"/>
+        <arg name="maxSpeed" value="$(arg max_speed)"/>
+        <arg name="goalX" value="$(arg x)"/><arg name="goalY" value="$(arg y)"/>
+      </include>
+    </group>
+    <include file="$(find websocket_control)/launch/chassis.launch">
+      <arg name="simulate" value="$(arg chassis_simulate)"/>
+      <arg name="port" value="$(arg chassis_port)"/>
+      <arg name="url" value="$(arg chassis_url)"/>
+      <arg name="linear_limit" value="$(arg linear_limit)"/>
+      <arg name="angular_limit" value="$(arg angular_limit)"/>
+      <arg name="robot_id" value="$(eval int(arg('id').split('_')[-1]))"/>
+    </include>
+    <!-- Keep the adapter's public TF on /tf; upstream ADEV TF stays private. -->
+    <node pkg="multi_robot" type="ade_v1_bridge" name="bridge" required="true"/>
+    <group>
+      <remap from="tare_waypoint" to="navigation/setpoint"/>
+      <remap from="selected_waypoint" to="goal"/>
+      <include file="$(find websocket_control)/launch/teleop.launch">
+        <arg name="team_control" value="$(arg team_control)"/>
+        <arg name="require_chassis" value="true"/>
+        <arg name="managed" value="true"/><arg name="port" value="$(arg port)"/>
+        <arg name="joy_output" value="/$(arg id)/joy"/>
+      </include>
+    </group>
+  </group>
+</launch>

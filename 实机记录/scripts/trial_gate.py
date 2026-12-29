@@ -20,6 +20,8 @@ class Gate:
         self.elapsed_before_recovery = 0.0
         self.finish_count = 0
         self.replanning_hold = False
+        self.tare_path_valid = False
+        self.adev_path_valid = False
         self.bad_path_count = 0
 
     def session_lost(self, now):
@@ -32,6 +34,9 @@ class Gate:
         self.bound = ""
         self.requested = False
         self.started = None
+        self.replanning_hold = True
+        self.tare_path_valid = False
+        self.adev_path_valid = False
 
     def session_restored(self, session):
         """Accept a new chassis session and wait for a fresh resume handshake."""
@@ -40,6 +45,9 @@ class Gate:
         self.requested = False
         self.started = None
         self.recovering = True
+        self.replanning_hold = True
+        self.tare_path_valid = False
+        self.adev_path_valid = False
 
     def resume_result(self, reply):
         if reply.ok:

@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>websocket_control</name>
+  <version>0.1.0</version>
+  <description>Single-robot WebSocket commands and odometry feedback.</description>
+  <maintainer email="team@example.com">CV Project Team</maintainer>
+  <license>MIT</license>
+  <buildtool_depend>catkin</buildtool_depend>
+  <depend>rospy</depend>
+  <depend>nav_msgs</depend>
+  <depend>robot_control</depend>
+  <exec_depend>python3-websockets</exec_depend>
+  <exec_depend>python3-tk</exec_depend>
+  <depend>geometry_msgs</depend>
+  <depend>std_msgs</depend>
+  <test_depend>rostest</test_depend>
+  <test_depend>sensor_msgs</test_depend>
+</package>

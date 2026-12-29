@@ -1,0 +1,12 @@
+--- a/src/local_planner/src/localPlanner.cpp
++++ b/src/local_planner/src/localPlanner.cpp
+@@ -648,6 +648,11 @@
+         point.z = pointZ1;
+         point.intensity = plannerCloud->points[i].intensity;
+ 
++        // Ignore point returns inside the configured vehicle footprint.
++        if (fabs(point.x) <= vehicleLength / 2.0 && fabs(point.y) <= vehicleWidth / 2.0) {
++          continue;
++        }
++
+         float dis = sqrt(point.x * point.x + point.y * point.y);

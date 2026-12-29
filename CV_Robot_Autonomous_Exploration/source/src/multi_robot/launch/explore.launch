@@ -1,0 +1,31 @@
+<launch>
+  <arg name="start_auto" default="true"/>
+  <param name="robot_1/manual_control/team_start_auto" value="$(arg start_auto)"/>
+  <param name="robot_2/manual_control/team_start_auto" value="$(arg start_auto)"/>
+  <arg name="max_speed" default="1.0"/>
+  <arg name="team_speed_fraction" default="0.65"/>
+  <param name="robot_1/manual_control/team_speed_fraction" value="$(arg team_speed_fraction)" type="double"/>
+  <param name="robot_2/manual_control/team_speed_fraction" value="$(arg team_speed_fraction)" type="double"/>
+  <arg name="gui" default="false"/>
+  <arg name="chassis_simulate" default="true"/>
+  <arg name="robot_1_chassis_url" default="ws://127.0.0.1:8871/"/>
+  <arg name="robot_2_chassis_url" default="ws://127.0.0.1:8872/"/>
+  <arg name="rviz" default="$(arg gui)"/>
+  <arg name="robot_1_x" default="0"/><arg name="robot_1_y" default="-1.5"/>
+  <arg name="robot_2_x" default="0"/><arg name="robot_2_y" default="1.5"/>
+  <include file="$(find multi_robot)/launch/garage.launch">
+    <arg name="team_control" value="true"/>
+    <arg name="max_speed" value="$(arg max_speed)"/>
+    <arg name="gui" value="$(arg gui)"/>
+    <arg name="chassis_simulate" value="$(arg chassis_simulate)"/>
+    <arg name="robot_1_chassis_url" value="$(arg robot_1_chassis_url)"/>
+    <arg name="robot_2_chassis_url" value="$(arg robot_2_chassis_url)"/>
+    <arg name="rviz" value="false"/>
+    <arg name="robot_1_x" value="$(arg robot_1_x)"/><arg name="robot_1_y" value="$(arg robot_1_y)"/>
+    <arg name="robot_2_x" value="$(arg robot_2_x)"/><arg name="robot_2_y" value="$(arg robot_2_y)"/>
+  </include>
+  <node pkg="multi_robot" type="team_exploration.py" name="team_exploration" required="true" output="screen">
+    <rosparam command="load" file="$(find multi_robot)/config/garage_team.yaml"/>
+  </node>
+  <node if="$(arg rviz)" pkg="rviz" type="rviz" name="team_view" args="-d $(find multi_robot)/rviz/explore.rviz"/>
+</launch>

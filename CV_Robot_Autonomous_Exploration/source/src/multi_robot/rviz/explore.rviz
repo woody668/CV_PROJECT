@@ -1,0 +1,87 @@
+Panels:
+  - Class: rviz/Displays
+    Name: Displays
+Visualization Manager:
+  Global Options:
+    Fixed Frame: map
+    Background Color: 35; 35; 35
+  Displays:
+  - Class: rviz/Grid
+    Name: Map grid
+    Enabled: true
+  - Class: rviz/PointCloud2
+    Name: R1 registered scan
+    Enabled: true
+    Topic: /robot_1/registered_scan
+    Color Transformer: FlatColor
+    Color: 30; 190; 255
+    Size (m): 0.07
+  - Class: rviz/Axes
+    Name: R1 body
+    Enabled: true
+    Reference Frame: robot_1/vehicle
+    Length: 0.8
+  - Class: rviz/Path
+    Name: R1 local path
+    Enabled: true
+    Topic: /robot_1/path
+    Color: 30; 190; 255
+  - Class: rviz/Odometry
+    Name: R1 odometry
+    Topic: /robot_1/state_estimation
+    Enabled: true
+    Keep: 80
+    Position Tolerance: 0.25
+  - Class: rviz/PointCloud2
+    Name: R2 registered scan
+    Enabled: true
+    Topic: /robot_2/registered_scan
+    Color Transformer: FlatColor
+    Color: 255; 145; 45
+    Size (m): 0.07
+  - Class: rviz/Axes
+    Name: R2 body
+    Enabled: true
+    Reference Frame: robot_2/vehicle
+    Length: 0.8
+  - Class: rviz/Path
+    Name: R2 local path
+    Enabled: true
+    Topic: /robot_2/path
+    Color: 255; 145; 45
+  - Class: rviz/Odometry
+    Name: R2 odometry
+    Topic: /robot_2/state_estimation
+    Enabled: true
+    Keep: 80
+    Position Tolerance: 0.25
+  - Class: rviz/Map
+    Name: Shared occupancy
+    Enabled: true
+    Topic: /team/map
+    Alpha: 0.65
+  - Class: rviz/Path
+    Name: R1 frontier route
+    Enabled: true
+    Topic: /robot_1/team/route
+    Color: 0; 255; 200
+  - Class: rviz/Path
+    Name: R2 frontier route
+    Enabled: true
+    Topic: /robot_2/team/route
+    Color: 255; 70; 110
+  - Class: rviz/MarkerArray
+    Name: Frontier assignment and passage state
+    Enabled: true
+    Marker Topic: /team/frontiers
+  Views:
+    Current:
+      Class: rviz/Orbit
+      Distance: 22
+      Pitch: 1.2
+      Yaw: 0.7
+      Target Frame: map
+  Tools:
+    - Class: rviz/Interact
+    - Class: rviz/MoveCamera
+    - Class: rviz/Select

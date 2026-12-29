@@ -1,0 +1,24 @@
+<launch>
+  <arg name="require_chassis" default="false"/>
+  <arg name="start_auto" default="false"/>
+  <arg name="local_inputs" default="false"/>
+  <arg name="team_control" default="false"/>
+  <arg name="host" default="127.0.0.1"/>
+  <arg name="port" default="8765"/>
+  <arg name="timeout" default="0.5"/>
+  <arg name="managed" default="false"/>
+  <arg name="joy_output" default="/joy"/>
+  <node pkg="robot_control" type="manual_control.py" name="manual_control" output="screen" required="true">
+    <remap from="joy" to="$(arg joy_output)"/>
+    <param name="local_inputs" value="$(arg local_inputs)" type="bool"/>
+    <param name="start_auto" value="$(arg start_auto)" type="bool"/>
+    <param name="require_chassis" value="$(arg require_chassis)" type="bool"/>
+    <param name="team_control" value="$(arg team_control)" type="bool"/>
+    <param name="managed" value="$(arg managed)" type="bool"/>
+    <param name="timeout" value="$(arg timeout)" type="double"/>
+  </node>
+  <node pkg="websocket_control" type="websocket_server.py" name="websocket_control" output="screen" required="true">
+    <param name="host" value="$(arg host)" type="str"/>
+    <param name="port" value="$(arg port)" type="int"/>
+  </node>
+</launch>

@@ -1,0 +1,85 @@
+<launch>
+  <!-- External inputs and localization must follow the ADEV frame convention. -->
+  <arg name="chassis_url"/>
+  <!-- Conservative real-robot defaults. Override only after a reviewed test. -->
+  <arg name="linear_limit" default="0.5"/>
+  <arg name="angular_limit" default="0.5"/>
+  <arg name="vehicle_length"/>
+  <arg name="vehicle_width"/>
+  <arg name="sensor_offset_x"/>
+  <arg name="sensor_offset_y"/>
+  <arg name="camera_offset_z"/>
+  <arg name="odom_topic" default="/state_estimation"/>
+  <arg name="registered_scan_topic" default="/registered_scan"/>
+  <arg name="enable_tare" default="false"/>
+  <arg name="tare_scene" default="garage"/>
+  <arg name="gui" default="false"/>
+  <arg name="trial" default="false"/>
+  <arg name="sensor_height" default="0"/>
+  <arg name="vehicle_height" default="0"/>
+
+  <group>
+    <remap from="/state_estimation" to="$(arg odom_topic)"/>
+    <remap from="/registered_scan" to="$(arg registered_scan_topic)"/>
+    <remap from="/joy" to="/robot_control/joy"/>
+    <remap from="/way_point" to="/selected_waypoint"/>
+    <remap from="/cmd_vel" to="/robot_control/planner_velocity"/>
+    <group>
+      <remap if="$(arg trial)" from="/registered_scan" to="/trial/terrain_scan"/>
+      <include file="$(find terrain_analysis)/launch/terrain_analysis.launch"/>
+    </group>
+    <include file="$(find terrain_analysis_ext)/launch/terrain_analysis_ext.launch"/>
+    <include file="$(find sensor_scan_generation)/launch/sensor_scan_generation.launch"/>
+    <include file="$(find local_planner)/launch/local_planner.launch">
+      <arg name="autonomyMode" value="false"/>
+      <arg name="maxSpeed" value="$(arg linear_limit)"/>
+      <arg if="$(arg trial)" name="twoWayDrive" value="false"/>
+      <arg if="$(arg trial)" name="autonomySpeed" value="$(arg linear_limit)"/>
+      <arg name="sensorOffsetX" value="$(arg sensor_offset_x)"/>
+      <arg name="sensorOffsetY" value="$(arg sensor_offset_y)"/>
+      <arg name="cameraOffsetZ" value="$(arg camera_offset_z)"/>
+    </include>
+    <param name="/localPlanner/vehicleLength" value="$(arg vehicle_length)" type="double"/>
+    <param name="/localPlanner/vehicleWidth" value="$(arg vehicle_width)" type="double"/>
+    <group if="$(arg trial)">
+      <param name="/pathFollower/maxYawRate" value="$(eval float(arg('angular_limit')) * 180.0 / 3.141592653589793)" type="double"/>
+      <param name="/localPlanner/checkRotObstacle" value="true"/>
+      <param name="/terrainAnalysis/vehicleHeight" value="$(arg vehicle_height)" type="double"/>
+      <param name="/terrainAnalysisExt/vehicleHeight" value="$(arg vehicle_height)" type="double"/>
+      <param name="/terrainAnalysisExt/terrainUnderVehicle" value="-$(arg sensor_height)" type="double"/>
+    </group>
+    <include file="$(find websocket_control)/launch/chassis.launch">
+      <arg name="simulate" value="false"/>
+      <arg name="url" value="$(arg chassis_url)"/>
+      <arg name="linear_limit" value="$(arg linear_limit)"/>
+      <arg name="angular_limit" value="$(arg angular_limit)"/>
+      <arg if="$(arg trial)" name="stop_topic" value="/stop"/>
+    </include>
+    <include file="$(find websocket_control)/launch/teleop.launch">
+      <arg name="managed" value="$(arg enable_tare)"/>
+      <arg name="require_chassis" value="true"/>
+      <arg name="start_auto" value="false"/>
+      <arg name="joy_output" value="/robot_control/joy"/>
+    </include>
+  </group>
+  <group if="$(arg enable_tare)">
+    <remap from="/state_estimation" to="$(arg odom_topic)"/>
+    <remap from="/registered_scan" to="$(arg registered_scan_topic)"/>
+    <node if="$(arg trial)" name="tare_planner_node" ns="sensor_coverage_planner"
+          pkg="tare_planner" type="tare_planner_node" required="true" output="screen">
+      <rosparam command="load" file="$(find tare_planner)/config/indoor.yaml"/>
+      <param name="kViewPointHeightFromTerrain" value="$(arg sensor_height)" type="double"/>
+      <param name="kExtendWayPoint" value="false"/>
+      <param name="kLookAheadDistance" value="2.0"/>
+      <!-- Use the indoor.yaml coverage threshold to avoid premature completion on a few static scans. -->
+      <param name="kMinAddPointNumSmall" value="40" type="int"/>
+      <param name="kMinAddPointNumBig" value="60" type="int"/>
+      <param name="kMinAddFrontierPointNum" value="20" type="int"/>
+      <param name="pub_waypoint_topic_" value="/trial/raw_target"/>
+    </node>
+    <include unless="$(arg trial)" file="$(find websocket_control)/launch/tare_source.launch">
+      <arg name="scene" value="$(arg tare_scene)"/>
+      <arg name="gui" value="$(arg gui)"/>
+    </include>
+  </group>
+</launch>

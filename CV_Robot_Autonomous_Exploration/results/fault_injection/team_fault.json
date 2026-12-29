@@ -1,0 +1,20 @@
+[
+  {
+    "fault": "disconnect",
+    "mode": "auto",
+    "pre_speed_mps": 0.125,
+    "stop_wall_s": 0.019437785000036456,
+    "braking_distance_m": 0.0018750003073364496,
+    "hold_drift_m": 0.0,
+    "standby_odom_samples": 178,
+    "reconnect_first_twists": [
+      {
+        "linear": 0,
+        "angular": 0
+      }
+    ],
+    "handoff_task": 7,
+    "peer_displacement_m": 0.2582062930900355,
+    "explicit_resume_mps": 0.07500000298023224
+  }
+]

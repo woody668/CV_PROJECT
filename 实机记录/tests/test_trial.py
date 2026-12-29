@@ -136,6 +136,7 @@ class TestTrial(unittest.TestCase):
         running.proximity(None)
         self.assertFalse(running.proximity_hold)
 
+    @unittest.skipUnless(ROS, "Use Noetic with --ros")
     def test_transient_chassis_session_recovery(self):
         gate = ready()
         gate.requested = True
@@ -154,8 +155,39 @@ class TestTrial(unittest.TestCase):
         gate.replanning_hold = False
         gate.mode = "auto"
         gate.started = 11.0
-        gate.recovering = False
+        import trial_ros as ros
+        node = ros.Trial.__new__(ros.Trial)
+        node.gate = gate
+        node.sync_brake = Mock()
+        gate.requested = True
+        gate.bound = "new"
+        node.status(ros.String(data="auto"), "mode")
+        self.assertFalse(gate.recovering)
+        self.assertIsNone(gate.link_lost_at)
         self.assertFalse(gate.braking)
+
+    @unittest.skipUnless(ROS, "Use Noetic with --ros")
+    def test_path_sources_keep_independent_holds(self):
+        import trial_ros as ros
+        from geometry_msgs.msg import PoseStamped
+        node = ros.Trial.__new__(ros.Trial)
+        node.gate = ready()
+        node.sync_brake = Mock()
+        node.gate.started = 10.0
+        node.gate.mode = "auto"
+        with patch.object(ros, "fresh", return_value=True), patch.object(ros.rospy, "logwarn_throttle"):
+            node.local_path(ros.Path(poses=[PoseStamped(), PoseStamped()]))
+            self.assertTrue(node.gate.tare_path_valid)
+            self.assertFalse(node.gate.adev_path_valid)
+            self.assertTrue(node.gate.replanning_hold)
+            node.vehicle_path(ros.Path(poses=[PoseStamped(), PoseStamped()]))
+            self.assertTrue(node.gate.tare_path_valid)
+            self.assertTrue(node.gate.adev_path_valid)
+            self.assertFalse(node.gate.replanning_hold)
+            node.local_path(ros.Path(poses=[PoseStamped()]))
+            self.assertFalse(node.gate.tare_path_valid)
+            self.assertTrue(node.gate.adev_path_valid)
+            self.assertTrue(node.gate.replanning_hold)
 
     def test_only_retry_initial_standby(self):
         for err in ("odometry_unavailable", "managed_planner_required", "no_fresh_tare_waypoint"):
